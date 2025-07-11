@@ -34,13 +34,11 @@ export const useDemandesNotifications = (userType: 'admin' | 'conseiller', conse
 
       if (userType === 'admin') {
         // Pour les admins : surveiller les nouvelles demandes créées
-        const query = supabase
+        const { data: newDemandes, error } = await supabase
           .from('demandes_assurance')
           .select('id, nom, prenom, type_assurance, date_creation, conseiller_assigne')
           .gte('date_creation', checkTime)
           .order('date_creation', { ascending: false });
-
-        const { data: newDemandes, error } = await query;
 
         if (error) {
           console.error('Erreur lors de la vérification des nouvelles demandes:', error);
@@ -74,14 +72,12 @@ export const useDemandesNotifications = (userType: 'admin' | 'conseiller', conse
         }
       } else if (userType === 'conseiller' && conseillerNom) {
         // Pour les conseillers : surveiller les demandes récemment assignées
-        const query = supabase
+        const { data: assignedDemandes, error } = await supabase
           .from('demandes_assurance')
           .select('id, nom, prenom, type_assurance, date_creation, date_modification, conseiller_assigne')
           .eq('conseiller_assigne', conseillerNom)
           .gte('date_modification', checkTime)
           .order('date_modification', { ascending: false });
-
-        const { data: assignedDemandes, error } = await query;
 
         if (error) {
           console.error('Erreur lors de la vérification des demandes assignées:', error);

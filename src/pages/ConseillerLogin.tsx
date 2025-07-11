@@ -44,9 +44,16 @@ const ConseillerLogin = () => {
         .from('conseillers')
         .select('*')
         .ilike('email', email.trim())
-        .single();
+        .maybeSingle();
 
-      if (conseillerError || !conseiller) {
+      if (conseillerError) {
+        console.error('Erreur lors de la recherche du conseiller:', conseillerError);
+        await supabase.auth.signOut();
+        toast.error("Erreur lors de la vérification du compte");
+        return;
+      }
+
+      if (!conseiller) {
         console.log('Utilisateur non trouvé dans la table conseillers');
         // Déconnecter l'utilisateur si ce n'est pas un conseiller
         await supabase.auth.signOut();

@@ -21,7 +21,13 @@ export const useAdminAuth = () => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
         console.log('Admin auth state change:', event, session?.user?.email);
-        checkAuthStatus();
+        if (event === 'SIGNED_OUT') {
+          setIsAuthenticated(false);
+          setAdminSession(null);
+          localStorage.removeItem('admin_session');
+        } else if (event === 'SIGNED_IN' && session) {
+          checkAuthStatus();
+        }
       }
     );
 
@@ -30,15 +36,20 @@ export const useAdminAuth = () => {
 
   const checkAuthStatus = async () => {
     try {
-      // Vérifier la session Supabase
-      const { data: { session } } = await supabase.auth.getSession();
+      setIsLoading(true);
       
+      // Vérifier la session Supabase
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      if (sessionError) {
+        throw sessionError;
+      }
+
       if (!session) {
         console.log('Pas de session Supabase active');
         setIsAuthenticated(false);
         setAdminSession(null);
         localStorage.removeItem('admin_session');
-        setIsLoading(false);
         return;
       }
 
@@ -48,7 +59,6 @@ export const useAdminAuth = () => {
         console.log('Pas de session admin locale');
         setIsAuthenticated(false);
         setAdminSession(null);
-        setIsLoading(false);
         return;
       }
 
@@ -78,7 +88,10 @@ export const useAdminAuth = () => {
 
   const logout = async () => {
     try {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Erreur lors de la déconnexion:', error);
+      }
       localStorage.removeItem('admin_session');
       setIsAuthenticated(false);
       setAdminSession(null);

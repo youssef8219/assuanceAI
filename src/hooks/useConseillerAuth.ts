@@ -18,16 +18,36 @@ export const useConseillerAuth = () => {
 
   useEffect(() => {
     checkAuthStatus();
+
+    // Écouter les changements d'authentification
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(
+      (event, session) => {
+        console.log('Conseiller auth state change:', event);
+        if (event === 'SIGNED_OUT') {
+          setConseillerSession(null);
+          localStorage.removeItem('conseiller_session');
+        } else if (event === 'SIGNED_IN' && session) {
+          checkAuthStatus();
+        }
+      }
+    );
+
+    return () => subscription.unsubscribe();
   }, []);
 
   const checkAuthStatus = async () => {
     try {
-      // Vérifier la session Supabase
-      const { data: { session } } = await supabase.auth.getSession();
+      setIsLoading(true);
       
+      // Vérifier la session Supabase
+      const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+      
+      if (sessionError) {
+        throw sessionError;
+      }
+
       if (!session) {
         setConseillerSession(null);
-        setIsLoading(false);
         return;
       }
 
@@ -36,9 +56,15 @@ export const useConseillerAuth = () => {
         .from('conseillers')
         .select('*')
         .eq('email', session.user.email)
-        .single();
+        .maybeSingle();
 
-      if (error || !conseiller) {
+      if (error) {
+        console.error('Erreur lors de la recherche du conseiller:', error);
+        setConseillerSession(null);
+        return;
+      }
+
+      if (!conseiller) {
         console.log('Utilisateur non trouvé dans les conseillers');
         setConseillerSession(null);
       } else {
@@ -99,7 +125,10 @@ export const useConseillerAuth = () => {
 
   const logout = async () => {
     try {
-      await supabase.auth.signOut();
+      const { error } = await supabase.auth.signOut();
+      if (error) {
+        console.error('Erreur lors de la déconnexion:', error);
+      }
       localStorage.removeItem('conseiller_session');
       setConseillerSession(null);
       window.location.href = "/conseiller";

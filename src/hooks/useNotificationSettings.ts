@@ -27,6 +27,8 @@ export const useNotificationSettings = () => {
 
   const loadSettings = async () => {
     try {
+      setIsLoading(true);
+      
       const { data, error } = await supabase
         .from('app_settings')
         .select('key, value')
@@ -38,20 +40,25 @@ export const useNotificationSettings = () => {
           'notification_volume'
         ]);
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erreur lors du chargement des paramètres:', error);
+        return;
+      }
 
-      const settingsMap = data.reduce((acc: any, setting: any) => {
-        acc[setting.key] = setting.value;
-        return acc;
-      }, {});
+      if (data && data.length > 0) {
+        const settingsMap = data.reduce((acc: any, setting: any) => {
+          acc[setting.key] = setting.value;
+          return acc;
+        }, {});
 
-      setSettings({
-        notificationsEnabled: settingsMap.notifications_enabled !== 'false',
-        soundsEnabled: settingsMap.sounds_enabled !== 'false',
-        notificationSound: settingsMap.notification_sound || 'default',
-        chatSound: settingsMap.chat_sound || 'default',
-        volume: parseInt(settingsMap.notification_volume) || 50
-      });
+        setSettings({
+          notificationsEnabled: settingsMap.notifications_enabled !== 'false',
+          soundsEnabled: settingsMap.sounds_enabled !== 'false',
+          notificationSound: settingsMap.notification_sound || 'default',
+          chatSound: settingsMap.chat_sound || 'default',
+          volume: parseInt(settingsMap.notification_volume) || 50
+        });
+      }
     } catch (error) {
       console.error('Erreur lors du chargement des paramètres de notification:', error);
     } finally {
