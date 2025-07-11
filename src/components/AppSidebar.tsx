@@ -2,9 +2,10 @@ import { useState } from "react";
 import { Home, Users, FileText, Settings, Car, House, Heart, Bike, CreditCard, Plane } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Sidebar, SidebarContent, SidebarGroup, SidebarGroupContent, SidebarGroupLabel, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarHeader, useSidebar } from "@/components/ui/sidebar";
+
 const mainItems = [{
   title: "Accueil",
-  url: "/prospect",
+  url: "/",
   icon: Home
 }, {
   title: "À propos",
@@ -15,6 +16,7 @@ const mainItems = [{
   url: "/prospect?page=help",
   icon: Settings
 }];
+
 const insuranceItems = [{
   title: "Assurance Auto",
   url: "/prospect?type=auto",
@@ -40,6 +42,7 @@ const insuranceItems = [{
   url: "/prospect?type=voyage",
   icon: Plane
 }];
+
 export function AppSidebar() {
   const {
     state
