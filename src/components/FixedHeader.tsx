@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import NotificationBar from "./NotificationBar";
@@ -9,8 +8,9 @@ const FixedHeader = () => {
   const [currentTime, setCurrentTime] = useState(new Date());
   const location = useLocation();
   
-  // Vérifier si on est sur la page d'accueil (/ ou /prospect)
-  const isHomePage = location.pathname === "/" || location.pathname === "/prospect";
+  // Vérifier si on est sur la page d'accueil ou sur les pages légales du footer
+  const legalPages = ['/terms', '/privacy', '/legal', '/cookies'];
+  const isHomeOrLegalPage = location.pathname === "/" || location.pathname === "/prospect" || legalPages.includes(location.pathname);
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -35,9 +35,9 @@ const FixedHeader = () => {
   return (
     <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-sm border-b border-border shadow-sm">
       <div className="flex items-center justify-between px-6 py-3">
-        {/* Afficher le carrousel sur les pages d'accueil (/ et /prospect), AdminChat sur les autres pages */}
+        {/* Afficher le carrousel sur les pages d'accueil et légales, AdminChat sur les autres pages */}
         <div className="flex items-center">
-          {isHomePage ? <HomeInsuranceCarousel /> : <AdminChat />}
+          {isHomeOrLegalPage ? <HomeInsuranceCarousel /> : <AdminChat />}
         </div>
         
         <div className="flex-1 max-w-2xl mx-4">
