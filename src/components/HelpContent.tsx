@@ -83,7 +83,6 @@ const HelpContent = () => {
                   <AccordionContent>
                     Si notre IA a des difficultés à comprendre votre demande, essayez de reformuler votre question de manière plus simple. Vous pouvez aussi demander à être mis en relation avec un conseiller humain qui pourra vous aider personnellement.
                   </AccordionContent>
-                </AccordionContent>
                 </AccordionItem>
               </Accordion>
             </CardContent>
