@@ -1,9 +1,12 @@
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Phone, Mail, MessageCircle, FileText, Shield, Clock, HelpCircle, Book, Video, Download } from "lucide-react";
+
 const HelpContent = () => {
-  return <div className="max-w-6xl mx-auto space-y-8">
+  return (
+    <div className="max-w-6xl mx-auto space-y-8">
       {/* Hero Section */}
       <div className="text-center mb-12">
         <h1 className="text-4xl font-bold text-foreground mb-4">
@@ -15,8 +18,8 @@ const HelpContent = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mx-0">
-        {/* FAQ Section */}
-        <div className="lg:col-span-2">
+        {/* FAQ Section - Pleine largeur */}
+        <div className="lg:col-span-3">
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
@@ -80,6 +83,7 @@ const HelpContent = () => {
                   <AccordionContent>
                     Si notre IA a des difficultés à comprendre votre demande, essayez de reformuler votre question de manière plus simple. Vous pouvez aussi demander à être mis en relation avec un conseiller humain qui pourra vous aider personnellement.
                   </AccordionContent>
+                </AccordionContent>
                 </AccordionItem>
               </Accordion>
             </CardContent>
@@ -91,6 +95,8 @@ const HelpContent = () => {
       </div>
 
       {/* Section des fonctionnalités de support supprimée car déplacée */}
-    </div>;
+    </div>
+  );
 };
+
 export default HelpContent;
