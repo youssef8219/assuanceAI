@@ -1,3 +1,4 @@
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
@@ -21,130 +22,130 @@ const Help = () => {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 mb-12">
-          {/* FAQ Section */}
-          <div className="lg:col-span-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <MessageCircle className="h-5 w-5" />
-                  Questions Fréquentes
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Accordion type="single" collapsible className="space-y-4">
-                  <AccordionItem value="item-1">
-                    <AccordionTrigger>Comment fonctionne AssuranceIA ?</AccordionTrigger>
-                    <AccordionContent>
-                      AssuranceIA utilise l'intelligence artificielle pour analyser vos besoins d'assurance et vous proposer les meilleures offres du marché. Notre IA conversationnelle vous guide étape par étape pour obtenir un devis personnalisé en quelques minutes.
-                    </AccordionContent>
-                  </AccordionItem>
-                  
-                  <AccordionItem value="item-2">
-                    <AccordionTrigger>Mes données sont-elles sécurisées ?</AccordionTrigger>
-                    <AccordionContent>
-                      Absolument. Nous utilisons un chiffrement de niveau bancaire pour protéger toutes vos données personnelles. Vos informations ne sont jamais vendues à des tiers et sont uniquement utilisées pour vous fournir les meilleurs conseils en assurance.
-                    </AccordionContent>
-                  </AccordionItem>
-                  
-                  <AccordionItem value="item-3">
-                    <AccordionTrigger>Combien de temps faut-il pour obtenir un devis ?</AccordionTrigger>
-                    <AccordionContent>
-                      La plupart de nos devis sont générés en moins de 5 minutes. Le temps peut varier selon la complexité de votre profil et le type d'assurance demandé. Notre IA optimise le processus pour vous faire gagner un maximum de temps.
-                    </AccordionContent>
-                  </AccordionItem>
-                  
-                  <AccordionItem value="item-4">
-                    <AccordionTrigger>Puis-je modifier mon devis après l'avoir reçu ?</AccordionTrigger>
-                    <AccordionContent>
-                      Oui, vous pouvez modifier vos informations et recalculer votre devis à tout moment. Notre plateforme vous permet d'ajuster vos garanties et de comparer différentes options en temps réel.
-                    </AccordionContent>
-                  </AccordionItem>
-                  
-                  <AccordionItem value="item-5">
-                    <AccordionTrigger>L'utilisation d'AssuranceIA est-elle gratuite ?</AccordionTrigger>
-                    <AccordionContent>
-                      Oui, notre service de devis et de conseil est entièrement gratuit. Nous sommes rémunérés par nos partenaires assureurs uniquement si vous souscrivez une police d'assurance, sans aucun surcoût pour vous.
-                    </AccordionContent>
-                  </AccordionItem>
-                  
-                  <AccordionItem value="item-6">
-                    <AccordionTrigger>Comment puis-je contacter un conseiller humain ?</AccordionTrigger>
-                    <AccordionContent>
-                      Nos conseillers experts sont disponibles du lundi au vendredi de 9h à 18h. Vous pouvez nous contacter par téléphone, email ou chat en direct. Un conseiller peut reprendre votre dossier à tout moment pour vous accompagner personnellement.
-                    </AccordionContent>
-                  </AccordionItem>
-                </Accordion>
-              </CardContent>
-            </Card>
-          </div>
+        {/* FAQ Section - Pleine largeur */}
+        <div className="mb-12">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageCircle className="h-5 w-5" />
+                Questions Fréquentes
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Accordion type="single" collapsible className="space-y-4">
+                <AccordionItem value="item-1">
+                  <AccordionTrigger>Comment fonctionne AssuranceIA ?</AccordionTrigger>
+                  <AccordionContent>
+                    AssuranceIA utilise l'intelligence artificielle pour analyser vos besoins d'assurance et vous proposer les meilleures offres du marché. Notre IA conversationnelle vous guide étape par étape pour obtenir un devis personnalisé en quelques minutes.
+                  </AccordionContent>
+                </AccordionItem>
+                
+                <AccordionItem value="item-2">
+                  <AccordionTrigger>Mes données sont-elles sécurisées ?</AccordionTrigger>
+                  <AccordionContent>
+                    Absolument. Nous utilisons un chiffrement de niveau bancaire pour protéger toutes vos données personnelles. Vos informations ne sont jamais vendues à des tiers et sont uniquement utilisées pour vous fournir les meilleurs conseils en assurance.
+                  </AccordionContent>
+                </AccordionItem>
+                
+                <AccordionItem value="item-3">
+                  <AccordionTrigger>Combien de temps faut-il pour obtenir un devis ?</AccordionTrigger>
+                  <AccordionContent>
+                    La plupart de nos devis sont générés en moins de 5 minutes. Le temps peut varier selon la complexité de votre profil et le type d'assurance demandé. Notre IA optimise le processus pour vous faire gagner un maximum de temps.
+                  </AccordionContent>
+                </AccordionItem>
+                
+                <AccordionItem value="item-4">
+                  <AccordionTrigger>Puis-je modifier mon devis après l'avoir reçu ?</AccordionTrigger>
+                  <AccordionContent>
+                    Oui, vous pouvez modifier vos informations et recalculer votre devis à tout moment. Notre plateforme vous permet d'ajuster vos garanties et de comparer différentes options en temps réel.
+                  </AccordionContent>
+                </AccordionItem>
+                
+                <AccordionItem value="item-5">
+                  <AccordionTrigger>L'utilisation d'AssuranceIA est-elle gratuite ?</AccordionTrigger>
+                  <AccordionContent>
+                    Oui, notre service de devis et de conseil est entièrement gratuit. Nous sommes rémunérés par nos partenaires assureurs uniquement si vous souscrivez une police d'assurance, sans aucun surcoût pour vous.
+                  </AccordionContent>
+                </AccordionItem>
+                
+                <AccordionItem value="item-6">
+                  <AccordionTrigger>Comment puis-je contacter un conseiller humain ?</AccordionTrigger>
+                  <AccordionContent>
+                    Nos conseillers experts sont disponibles du lundi au vendredi de 9h à 18h. Vous pouvez nous contacter par téléphone, email ou chat en direct. Un conseiller peut reprendre votre dossier à tout moment pour vous accompagner personnellement.
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </CardContent>
+          </Card>
+        </div>
 
+        {/* Sections Contact et Ressources côte à côte */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-12">
           {/* Contact Section */}
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Phone className="h-5 w-5" />
-                  Contactez-nous
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex items-center gap-3">
-                  <Phone className="h-4 w-4 text-primary" />
-                  <div>
-                    <p className="font-medium">Téléphone</p>
-                    <p className="text-sm text-muted-foreground">01 23 45 67 89</p>
-                  </div>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Phone className="h-5 w-5" />
+                Contactez-nous
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="flex items-center gap-3">
+                <Phone className="h-4 w-4 text-primary" />
+                <div>
+                  <p className="font-medium">Téléphone</p>
+                  <p className="text-sm text-muted-foreground">01 23 45 67 89</p>
                 </div>
-                
-                <div className="flex items-center gap-3">
-                  <Mail className="h-4 w-4 text-primary" />
-                  <div>
-                    <p className="font-medium">Email</p>
-                    <p className="text-sm text-muted-foreground">contact@assuranceia.fr</p>
-                  </div>
+              </div>
+              
+              <div className="flex items-center gap-3">
+                <Mail className="h-4 w-4 text-primary" />
+                <div>
+                  <p className="font-medium">Email</p>
+                  <p className="text-sm text-muted-foreground">contact@assuranceia.fr</p>
                 </div>
-                
-                <div className="flex items-center gap-3">
-                  <Clock className="h-4 w-4 text-primary" />
-                  <div>
-                    <p className="font-medium">Horaires</p>
-                    <p className="text-sm text-muted-foreground">Lun-Ven: 9h-18h</p>
-                  </div>
+              </div>
+              
+              <div className="flex items-center gap-3">
+                <Clock className="h-4 w-4 text-primary" />
+                <div>
+                  <p className="font-medium">Horaires</p>
+                  <p className="text-sm text-muted-foreground">Lun-Ven: 9h-18h</p>
                 </div>
-                
-                <Button className="w-full">
-                  <MessageCircle className="mr-2 h-4 w-4" />
-                  Chat en Direct
-                </Button>
-              </CardContent>
-            </Card>
+              </div>
+              
+              <Button className="w-full">
+                <MessageCircle className="mr-2 h-4 w-4" />
+                Chat en Direct
+              </Button>
+            </CardContent>
+          </Card>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <FileText className="h-5 w-5" />
-                  Ressources Utiles
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                <Button variant="outline" className="w-full justify-start">
-                  <Shield className="mr-2 h-4 w-4" />
-                  Guide des Assurances
-                </Button>
-                
-                <Button variant="outline" className="w-full justify-start">
-                  <FileText className="mr-2 h-4 w-4" />
-                  Conditions Générales
-                </Button>
-                
-                <Button variant="outline" className="w-full justify-start">
-                  <Shield className="mr-2 h-4 w-4" />
-                  Politique de Confidentialité
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
+          {/* Ressources Section */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Ressources Utiles
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Button variant="outline" className="w-full justify-start">
+                <Shield className="mr-2 h-4 w-4" />
+                Guide des Assurances
+              </Button>
+              
+              <Button variant="outline" className="w-full justify-start">
+                <FileText className="mr-2 h-4 w-4" />
+                Conditions Générales
+              </Button>
+              
+              <Button variant="outline" className="w-full justify-start">
+                <Shield className="mr-2 h-4 w-4" />
+                Politique de Confidentialité
+              </Button>
+            </CardContent>
+          </Card>
         </div>
 
         {/* Support Features */}
