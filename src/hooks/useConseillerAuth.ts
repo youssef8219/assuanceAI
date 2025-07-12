@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -43,12 +42,25 @@ export const useConseillerAuth = () => {
       const { data: { session }, error: sessionError } = await supabase.auth.getSession();
       
       if (sessionError) {
+        console.error('Erreur de session:', sessionError);
         throw sessionError;
       }
 
       if (!session) {
+        console.log('Aucune session trouvée');
         setConseillerSession(null);
         return;
+      }
+
+      console.log('Session trouvée, email utilisateur:', session.user.email);
+
+      // Récupérer tous les conseillers pour debug
+      const { data: allConseillers, error: debugError } = await supabase
+        .from('conseillers')
+        .select('email, nom');
+
+      if (!debugError && allConseillers) {
+        console.log('Conseillers disponibles:', allConseillers.map(c => c.email));
       }
 
       // Vérifier si l'utilisateur est un conseiller
@@ -66,8 +78,19 @@ export const useConseillerAuth = () => {
 
       if (!conseiller) {
         console.log('Utilisateur non trouvé dans les conseillers');
+        console.log('Email recherché:', session.user.email);
+        
+        // Afficher un message d'erreur plus informatif
+        toast({
+          title: "Accès non autorisé",
+          description: `L'email ${session.user.email} n'est pas enregistré comme conseiller. Contactez l'administrateur.`,
+          variant: "destructive"
+        });
+        
         setConseillerSession(null);
       } else {
+        console.log('Connexion réussie pour le conseiller:', conseiller.nom);
+
         const sessionData = {
           id: conseiller.id,
           nom: conseiller.nom,
