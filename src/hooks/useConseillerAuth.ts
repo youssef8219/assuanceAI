@@ -80,6 +80,26 @@ export const useConseillerAuth = () => {
         console.log('Utilisateur non trouvé dans les conseillers');
         console.log('Email recherché:', session.user.email);
         
+        // Vérifier si c'est un admin connecté par erreur
+        const adminEmails = ['admin@assuranceia.com', 'admin@example.com', 'sahabyoussef@gmail.com', 'demo.admin@gmail.com'];
+        const isAdmin = adminEmails.includes(session.user.email?.toLowerCase() || '');
+        
+        if (isAdmin) {
+          console.log('Utilisateur admin détecté, déconnexion et redirection vers la page conseiller');
+          toast({
+            title: "Session incorrecte",
+            description: "Vous êtes connecté avec un compte administrateur. Veuillez vous connecter avec un compte conseiller.",
+            variant: "destructive"
+          });
+          
+          // Déconnecter l'utilisateur admin et rediriger
+          await supabase.auth.signOut();
+          localStorage.removeItem('admin_session');
+          localStorage.removeItem('conseiller_session');
+          window.location.href = "/conseiller";
+          return;
+        }
+        
         // Afficher un message d'erreur plus informatif
         toast({
           title: "Accès non autorisé",
