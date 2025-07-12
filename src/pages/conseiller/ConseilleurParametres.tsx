@@ -27,9 +27,10 @@ const ConseilleurParametres = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [pageLoading, setPageLoading] = useState(true);
 
   // Paramètres de notifications
-  const { settings, updateSetting } = useNotificationSettings();
+  const { settings, updateSetting, isLoading: settingsLoading } = useNotificationSettings();
 
   // États pour les formulaires
   const [personalInfo, setPersonalInfo] = useState({
@@ -46,9 +47,20 @@ const ConseilleurParametres = () => {
   });
 
   useEffect(() => {
-    if (conseillerSession) {
-      loadConseillerInfo();
-    }
+    const initializePage = async () => {
+      try {
+        setPageLoading(true);
+        if (conseillerSession) {
+          await loadConseillerInfo();
+        }
+      } catch (error) {
+        console.error('Erreur lors de l\'initialisation de la page:', error);
+      } finally {
+        setPageLoading(false);
+      }
+    };
+
+    initializePage();
   }, [conseillerSession]);
 
   const loadConseillerInfo = async () => {
@@ -59,18 +71,23 @@ const ConseilleurParametres = () => {
         .from('conseillers')
         .select('*')
         .eq('id', conseillerSession.id)
-        .single();
+        .maybeSingle();
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erreur Supabase:', error);
+        throw error;
+      }
 
-      setConseillerInfo(data);
-      setPersonalInfo({
-        nom: data.nom || "",
-        email: data.email || "",
-        telephone: data.telephone || "",
-        specialite: data.specialite || "",
-        bio: "Conseiller expérimenté avec 8 ans d'expérience dans l'assurance automobile et habitation. Spécialisé dans l'accompagnement des jeunes conducteurs et des primo-accédants."
-      });
+      if (data) {
+        setConseillerInfo(data);
+        setPersonalInfo({
+          nom: data.nom || "",
+          email: data.email || "",
+          telephone: data.telephone || "",
+          specialite: data.specialite || "",
+          bio: "Conseiller expérimenté avec 8 ans d'expérience dans l'assurance automobile et habitation. Spécialisé dans l'accompagnement des jeunes conducteurs et des primo-accédants."
+        });
+      }
     } catch (error) {
       console.error('Erreur lors du chargement des informations:', error);
       toast({
@@ -203,7 +220,7 @@ const ConseilleurParametres = () => {
     }
   };
 
-  if (!conseillerSession) {
+  if (!conseillerSession || pageLoading) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <div className="text-lg text-gray-600">Chargement...</div>
@@ -227,18 +244,20 @@ const ConseilleurParametres = () => {
         </div>
 
         {/* Paramètres de notifications */}
-        <NotificationSoundSettings
-          notificationsEnabled={settings.notificationsEnabled}
-          soundsEnabled={settings.soundsEnabled}
-          notificationSound={settings.notificationSound}
-          chatSound={settings.chatSound}
-          volume={settings.volume}
-          setNotificationsEnabled={(value) => updateSetting('notificationsEnabled', value)}
-          setSoundsEnabled={(value) => updateSetting('soundsEnabled', value)}
-          setNotificationSound={(value) => updateSetting('notificationSound', value)}
-          setChatSound={(value) => updateSetting('chatSound', value)}
-          setVolume={(value) => updateSetting('volume', value)}
-        />
+        {!settingsLoading && (
+          <NotificationSoundSettings
+            notificationsEnabled={settings.notificationsEnabled}
+            soundsEnabled={settings.soundsEnabled}
+            notificationSound={settings.notificationSound}
+            chatSound={settings.chatSound}
+            volume={settings.volume}
+            setNotificationsEnabled={(value) => updateSetting('notificationsEnabled', value)}
+            setSoundsEnabled={(value) => updateSetting('soundsEnabled', value)}
+            setNotificationSound={(value) => updateSetting('notificationSound', value)}
+            setChatSound={(value) => updateSetting('chatSound', value)}
+            setVolume={(value) => updateSetting('volume', value)}
+          />
+        )}
 
         {/* Bouton pour sauvegarder les paramètres de notifications */}
         <div className="flex justify-end">

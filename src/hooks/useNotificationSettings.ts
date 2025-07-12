@@ -19,7 +19,7 @@ export const useNotificationSettings = () => {
     volume: 50
   });
 
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     loadSettings();
@@ -42,6 +42,7 @@ export const useNotificationSettings = () => {
 
       if (error) {
         console.error('Erreur lors du chargement des paramètres:', error);
+        // En cas d'erreur, on garde les valeurs par défaut
         return;
       }
 
@@ -61,6 +62,7 @@ export const useNotificationSettings = () => {
       }
     } catch (error) {
       console.error('Erreur lors du chargement des paramètres de notification:', error);
+      // En cas d'erreur, on garde les valeurs par défaut
     } finally {
       setIsLoading(false);
     }
