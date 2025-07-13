@@ -78,7 +78,12 @@ const ConseilleurDemandes = () => {
           
           // Toast notification pour informer l'utilisateur
           if (payload.eventType === 'UPDATE') {
-            toast.success('Demande mise à jour automatiquement');
+            // Vérifier si la demande a été archivée
+            if (payload.new && payload.new.statut === 'archive') {
+              toast.success('Demande archivée avec succès');
+            } else {
+              toast.success('Demande mise à jour automatiquement');
+            }
           } else if (payload.eventType === 'INSERT') {
             toast.success('Nouvelle demande reçue');
           }
@@ -97,10 +102,12 @@ const ConseilleurDemandes = () => {
       setLoading(true);
       console.log('🔄 Rechargement des demandes pour:', nomConseiller);
       
+      // Exclure les demandes archivées de la liste principale
       const { data, error } = await supabase
         .from('demandes_assurance')
         .select('*')
         .eq('conseiller_assigne', nomConseiller)
+        .neq('statut', 'archive') // Exclure les demandes archivées
         .order('date_creation', { ascending: false });
 
       if (error) {
@@ -109,7 +116,7 @@ const ConseilleurDemandes = () => {
         return;
       }
 
-      console.log('📊 Demandes chargées:', data?.length || 0);
+      console.log('📊 Demandes chargées (hors archives):', data?.length || 0);
       setDemandes(data || []);
     } catch (error) {
       console.error('Erreur:', error);
@@ -225,7 +232,7 @@ const ConseilleurDemandes = () => {
     });
   };
 
-  // Calcul des statistiques en temps réel basé sur les demandes actuelles
+  // Calcul des statistiques en temps réel basé sur les demandes actuelles (non archivées)
   const getStatsCards = () => {
     const total = filteredDemandes.length;
     const nouveau = filteredDemandes.filter(d => d.statut === "nouveau").length;
@@ -234,7 +241,7 @@ const ConseilleurDemandes = () => {
     const termine = filteredDemandes.filter(d => d.statut === "termine").length;
 
     // Log pour debug des calculs
-    console.log('📊 Statistiques calculées:', {
+    console.log('📊 Statistiques calculées (hors archives):', {
       total,
       nouveau: `${nouveau} (nouveau)`,
       enCours: `${enCours} (en_cours)`, 
@@ -270,7 +277,7 @@ const ConseilleurDemandes = () => {
             <h1 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">
               Mes Demandes
             </h1>
-            <p className="text-gray-600 mt-1">Gérez vos demandes d'assurance efficacement - Mise à jour en temps réel</p>
+            <p className="text-gray-600 mt-1">Gérez vos demandes d'assurance efficacement - Demandes actives uniquement</p>
           </div>
           <div className="flex items-center gap-3">
             <Button 
@@ -285,7 +292,7 @@ const ConseilleurDemandes = () => {
           </div>
         </div>
 
-        {/* Cartes de statistiques - Mise à jour automatique */}
+        {/* Cartes de statistiques - Mise à jour automatique (hors archives) */}
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
           {getStatsCards().map((stat) => (
             <Card key={stat.title} className="hover:shadow-lg transition-shadow">
@@ -304,7 +311,7 @@ const ConseilleurDemandes = () => {
           ))}
         </div>
 
-        {/* Filtres avancés */}
+        {/* Filtres avancés - Exclure le statut "archive" des options */}
         <Card className="shadow-sm">
           <CardHeader className="pb-3">
             <CardTitle className="flex items-center gap-2 text-lg">
@@ -373,7 +380,10 @@ const ConseilleurDemandes = () => {
             <CardContent>
               <FileText className="w-12 h-12 mx-auto text-gray-400 mb-4" />
               <p className="text-gray-500 text-lg">
-                {demandes.length === 0 ? "Aucune demande assignée pour le moment." : "Aucune demande ne correspond aux critères de recherche."}
+                {demandes.length === 0 ? "Aucune demande active pour le moment." : "Aucune demande ne correspond aux critères de recherche."}
+              </p>
+              <p className="text-sm text-gray-400 mt-2">
+                Les demandes archivées ne sont pas affichées ici. Consultez la section Archives dans le panel administrateur.
               </p>
             </CardContent>
           </Card>
