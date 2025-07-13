@@ -87,16 +87,34 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
     }
   };
 
+  const renderDetailField = (label: string, value: any, isArray = false) => {
+    if (!value || (isArray && (!Array.isArray(value) || value.length === 0))) return null;
+    
+    return (
+      <div>
+        <span className="text-gray-500">{label} :</span>
+        <span className="ml-2 font-medium">
+          {isArray ? value.join(', ') : value}
+        </span>
+      </div>
+    );
+  };
+
   const renderSpecificDetails = () => {
     const type = demande.type_assurance;
     let specificData = null;
     
-    // Récupérer les données des tables spécifiques ou des données génériques
+    // Récupérer les données des tables spécifiques ET des données génériques
     const donneesSpecifiques = demande.donnees_specifiques || {};
+    console.log('Données spécifiques pour', type, ':', donneesSpecifiques);
 
+    // Fusionner les données de la table spécifique avec donnees_specifiques
     switch (type) {
       case 'auto':
-        specificData = demande.assurance_auto?.[0] || donneesSpecifiques;
+        specificData = { 
+          ...(demande.assurance_auto?.[0] || {}),
+          ...donneesSpecifiques 
+        };
         if (specificData && Object.keys(specificData).length > 0) {
           return (
             <div className="space-y-3">
@@ -105,43 +123,29 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
                 Détails du véhicule
               </h4>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                {(specificData.marque_vehicule || specificData.marque) && (
-                  <div>
-                    <span className="text-gray-500">Marque :</span>
-                    <span className="ml-2 font-medium">{specificData.marque_vehicule || specificData.marque}</span>
-                  </div>
-                )}
-                {(specificData.modele_vehicule || specificData.modele) && (
-                  <div>
-                    <span className="text-gray-500">Modèle :</span>
-                    <span className="ml-2 font-medium">{specificData.modele_vehicule || specificData.modele}</span>
-                  </div>
-                )}
-                {(specificData.annee_circulation || specificData.annee) && (
-                  <div>
-                    <span className="text-gray-500">Année :</span>
-                    <span className="ml-2 font-medium">{specificData.annee_circulation || specificData.annee}</span>
-                  </div>
-                )}
-                {(specificData.type_carburant || specificData.carburant) && (
-                  <div>
-                    <span className="text-gray-500">Carburant :</span>
-                    <span className="ml-2 font-medium">{specificData.type_carburant || specificData.carburant}</span>
-                  </div>
-                )}
-                {(specificData.usage_vehicule || specificData.usage) && (
-                  <div>
-                    <span className="text-gray-500">Usage :</span>
-                    <span className="ml-2 font-medium">{specificData.usage_vehicule || specificData.usage}</span>
-                  </div>
-                )}
-                {(specificData.bonus_malus || specificData.bonusMalus) && (
-                  <div>
-                    <span className="text-gray-500">Bonus/Malus :</span>
-                    <span className="ml-2 font-medium">{specificData.bonus_malus || specificData.bonusMalus}</span>
-                  </div>
-                )}
+                {renderDetailField("Marque", specificData.marque_vehicule || specificData.marque)}
+                {renderDetailField("Modèle", specificData.modele_vehicule || specificData.modele)}
+                {renderDetailField("Année", specificData.annee_circulation || specificData.annee)}
+                {renderDetailField("Carburant", specificData.type_carburant || specificData.carburant)}
+                {renderDetailField("Usage", specificData.usage_vehicule || specificData.usage)}
+                {renderDetailField("Bonus/Malus", specificData.bonus_malus || specificData.bonusMalus)}
+                {renderDetailField("Puissance", specificData.puissance)}
+                {renderDetailField("Nombre de places", specificData.nbPlaces)}
+                {renderDetailField("Valeur du véhicule", specificData.valeurVehicule ? `${specificData.valeurVehicule} €` : null)}
+                {renderDetailField("Kilométrage annuel", specificData.kilometrageAnnuel)}
+                {renderDetailField("Stationnement", specificData.stationnement)}
               </div>
+              {renderDetailField("Options souhaitées", specificData.options_souhaitees || specificData.optionsSouhaitees, true) && (
+                <div>
+                  <span className="text-gray-500">Options souhaitées :</span>
+                  <p className="mt-1 text-sm bg-gray-50 p-2 rounded">
+                    {Array.isArray(specificData.options_souhaitees || specificData.optionsSouhaitees) 
+                      ? (specificData.options_souhaitees || specificData.optionsSouhaitees).join(', ')
+                      : (specificData.options_souhaitees || specificData.optionsSouhaitees)
+                    }
+                  </p>
+                </div>
+              )}
               {(specificData.antecedents_assurance || specificData.antecedents) && (
                 <div>
                   <span className="text-gray-500">Antécédents :</span>
@@ -154,7 +158,10 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
         break;
 
       case 'habitation':
-        specificData = demande.assurance_habitation?.[0] || donneesSpecifiques;
+        specificData = { 
+          ...(demande.assurance_habitation?.[0] || {}),
+          ...donneesSpecifiques 
+        };
         if (specificData && Object.keys(specificData).length > 0) {
           return (
             <div className="space-y-3">
@@ -163,54 +170,33 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
                 Détails du logement
               </h4>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                {(specificData.type_logement || specificData.typeLogement) && (
-                  <div>
-                    <span className="text-gray-500">Type :</span>
-                    <span className="ml-2 font-medium">{specificData.type_logement || specificData.typeLogement}</span>
-                  </div>
-                )}
-                {(specificData.usage_logement || specificData.usageLogement) && (
-                  <div>
-                    <span className="text-gray-500">Usage :</span>
-                    <span className="ml-2 font-medium">{specificData.usage_logement || specificData.usageLogement}</span>
-                  </div>
-                )}
-                {(specificData.superficie_m2 || specificData.superficie) && (
-                  <div>
-                    <span className="text-gray-500">Superficie :</span>
-                    <span className="ml-2 font-medium">{specificData.superficie_m2 || specificData.superficie} m²</span>
-                  </div>
-                )}
-                {(specificData.nombre_pieces || specificData.nbPieces) && (
-                  <div>
-                    <span className="text-gray-500">Pièces :</span>
-                    <span className="ml-2 font-medium">{specificData.nombre_pieces || specificData.nbPieces}</span>
-                  </div>
-                )}
-                {(specificData.annee_construction || specificData.anneeConstruction) && (
-                  <div>
-                    <span className="text-gray-500">Année construction :</span>
-                    <span className="ml-2 font-medium">{specificData.annee_construction || specificData.anneeConstruction}</span>
-                  </div>
-                )}
-                <div>
-                  <span className="text-gray-500">Système sécurité :</span>
-                  <span className="ml-2 font-medium">{specificData.systeme_securite ? 'Oui' : 'Non'}</span>
-                </div>
-                {(specificData.valeur_biens_euros || specificData.valeurBiens) && (
-                  <div>
-                    <span className="text-gray-500">Valeur des biens :</span>
-                    <span className="ml-2 font-medium">{(specificData.valeur_biens_euros || specificData.valeurBiens).toLocaleString()} €</span>
-                  </div>
-                )}
+                {renderDetailField("Type", specificData.type_logement || specificData.typeLogement)}
+                {renderDetailField("Usage", specificData.usage_logement || specificData.usageLogement)}
+                {renderDetailField("Superficie", specificData.superficie_m2 || specificData.superficie ? `${specificData.superficie_m2 || specificData.superficie} m²` : null)}
+                {renderDetailField("Pièces", specificData.nombre_pieces || specificData.nbPieces)}
+                {renderDetailField("Année construction", specificData.annee_construction || specificData.anneeConstruction)}
+                {renderDetailField("Système sécurité", specificData.systeme_securite ? 'Oui' : (specificData.systeme_securite === false ? 'Non' : null))}
+                {renderDetailField("Valeur des biens", specificData.valeur_biens_euros || specificData.valeurBiens ? `${(specificData.valeur_biens_euros || specificData.valeurBiens).toLocaleString()} €` : null)}
+                {renderDetailField("Étage", specificData.etage)}
+                {renderDetailField("Cave/Garage", specificData.caveGarage)}
+                {renderDetailField("Balcon/Terrasse", specificData.balconTerrasse)}
               </div>
+              {(specificData.antecedents_sinistres || specificData.antecedentsSinistres) && (
+                <div>
+                  <span className="text-gray-500">Antécédents sinistres :</span>
+                  <p className="mt-1 text-sm bg-gray-50 p-2 rounded">{specificData.antecedents_sinistres || specificData.antecedentsSinistres}</p>
+                </div>
+              )}
             </div>
           );
         }
         break;
 
       case 'sante':
-        specificData = demande.assurance_sante?.[0] || donneesSpecifiques;
+        specificData = { 
+          ...(demande.assurance_sante?.[0] || {}),
+          ...donneesSpecifiques 
+        };
         if (specificData && Object.keys(specificData).length > 0) {
           return (
             <div className="space-y-3">
@@ -219,31 +205,24 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
                 Détails santé
               </h4>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                {(specificData.situation_familiale || specificData.situationFamiliale) && (
-                  <div>
-                    <span className="text-gray-500">Situation familiale :</span>
-                    <span className="ml-2 font-medium">{specificData.situation_familiale || specificData.situationFamiliale}</span>
-                  </div>
-                )}
-                {specificData.profession && (
-                  <div>
-                    <span className="text-gray-500">Profession :</span>
-                    <span className="ml-2 font-medium">{specificData.profession}</span>
-                  </div>
-                )}
-                {(specificData.regime_securite_sociale || specificData.regimeSS) && (
-                  <div>
-                    <span className="text-gray-500">Régime SS :</span>
-                    <span className="ml-2 font-medium">{specificData.regime_securite_sociale || specificData.regimeSS}</span>
-                  </div>
-                )}
-                {(specificData.nombre_personnes_assurer || specificData.nbPersonnes) && (
-                  <div>
-                    <span className="text-gray-500">Personnes à assurer :</span>
-                    <span className="ml-2 font-medium">{specificData.nombre_personnes_assurer || specificData.nbPersonnes}</span>
-                  </div>
-                )}
+                {renderDetailField("Situation familiale", specificData.situation_familiale || specificData.situationFamiliale)}
+                {renderDetailField("Profession", specificData.profession)}
+                {renderDetailField("Régime SS", specificData.regime_securite_sociale || specificData.regimeSS)}
+                {renderDetailField("Personnes à assurer", specificData.nombre_personnes_assurer || specificData.nbPersonnes)}
+                {renderDetailField("Âge", specificData.age)}
+                {renderDetailField("Revenus annuels", specificData.revenusAnnuels ? `${specificData.revenusAnnuels} €` : null)}
               </div>
+              {renderDetailField("Besoins spécifiques", specificData.besoins_specifiques || specificData.besoinsSpecifiques, true) && (
+                <div>
+                  <span className="text-gray-500">Besoins spécifiques :</span>
+                  <p className="mt-1 text-sm bg-gray-50 p-2 rounded">
+                    {Array.isArray(specificData.besoins_specifiques || specificData.besoinsSpecifiques) 
+                      ? (specificData.besoins_specifiques || specificData.besoinsSpecifiques).join(', ')
+                      : (specificData.besoins_specifiques || specificData.besoinsSpecifiques)
+                    }
+                  </p>
+                </div>
+              )}
               {(specificData.couverture_actuelle || specificData.couverture) && (
                 <div>
                   <span className="text-gray-500">Couverture actuelle :</span>
@@ -256,7 +235,10 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
         break;
 
       case 'moto':
-        specificData = demande.assurance_moto?.[0] || donneesSpecifiques;
+        specificData = { 
+          ...(demande.assurance_moto?.[0] || {}),
+          ...donneesSpecifiques 
+        };
         if (specificData && Object.keys(specificData).length > 0) {
           return (
             <div className="space-y-3">
@@ -265,50 +247,32 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
                 Détails du deux-roues
               </h4>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                {(specificData.type_deux_roues || specificData.typeDeuxRoues) && (
-                  <div>
-                    <span className="text-gray-500">Type :</span>
-                    <span className="ml-2 font-medium">{specificData.type_deux_roues || specificData.typeDeuxRoues}</span>
-                  </div>
-                )}
-                {(specificData.marque_modele || specificData.marqueModele) && (
-                  <div>
-                    <span className="text-gray-500">Marque/Modèle :</span>
-                    <span className="ml-2 font-medium">{specificData.marque_modele || specificData.marqueModele}</span>
-                  </div>
-                )}
-                {specificData.cylindree && (
-                  <div>
-                    <span className="text-gray-500">Cylindrée :</span>
-                    <span className="ml-2 font-medium">{specificData.cylindree}cc</span>
-                  </div>
-                )}
-                {(specificData.usage_moto || specificData.usage) && (
-                  <div>
-                    <span className="text-gray-500">Usage :</span>
-                    <span className="ml-2 font-medium">{specificData.usage_moto || specificData.usage}</span>
-                  </div>
-                )}
-                {(specificData.annee_circulation || specificData.annee) && (
-                  <div>
-                    <span className="text-gray-500">Année :</span>
-                    <span className="ml-2 font-medium">{specificData.annee_circulation || specificData.annee}</span>
-                  </div>
-                )}
-                {(specificData.bonus_malus || specificData.bonusMalus) && (
-                  <div>
-                    <span className="text-gray-500">Bonus/Malus :</span>
-                    <span className="ml-2 font-medium">{specificData.bonus_malus || specificData.bonusMalus}</span>
-                  </div>
-                )}
+                {renderDetailField("Type", specificData.type_deux_roues || specificData.typeDeuxRoues)}
+                {renderDetailField("Marque/Modèle", specificData.marque_modele || specificData.marqueModele)}
+                {renderDetailField("Cylindrée", specificData.cylindree ? `${specificData.cylindree}cc` : null)}
+                {renderDetailField("Usage", specificData.usage_moto || specificData.usage)}
+                {renderDetailField("Année", specificData.annee_circulation || specificData.annee)}
+                {renderDetailField("Bonus/Malus", specificData.bonus_malus || specificData.bonusMalus)}
+                {renderDetailField("Puissance", specificData.puissance)}
+                {renderDetailField("Valeur du véhicule", specificData.valeurVehicule ? `${specificData.valeurVehicule} €` : null)}
+                {renderDetailField("Kilométrage annuel", specificData.kilometrageAnnuel)}
               </div>
+              {(specificData.antecedents_assurance || specificData.antecedents) && (
+                <div>
+                  <span className="text-gray-500">Antécédents :</span>
+                  <p className="mt-1 text-sm bg-gray-50 p-2 rounded">{specificData.antecedents_assurance || specificData.antecedents}</p>
+                </div>
+              )}
             </div>
           );
         }
         break;
 
       case 'emprunteur':
-        specificData = demande.assurance_emprunteur?.[0] || donneesSpecifiques;
+        specificData = { 
+          ...(demande.assurance_emprunteur?.[0] || {}),
+          ...donneesSpecifiques 
+        };
         if (specificData && Object.keys(specificData).length > 0) {
           return (
             <div className="space-y-3">
@@ -317,31 +281,25 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
                 Détails du prêt
               </h4>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                {(specificData.situation_professionnelle || specificData.situationPro) && (
-                  <div>
-                    <span className="text-gray-500">Situation pro :</span>
-                    <span className="ml-2 font-medium">{specificData.situation_professionnelle || specificData.situationPro}</span>
-                  </div>
-                )}
-                {(specificData.montant_pret || specificData.montantPret) && (
-                  <div>
-                    <span className="text-gray-500">Montant prêt :</span>
-                    <span className="ml-2 font-medium">{(specificData.montant_pret || specificData.montantPret).toLocaleString()} €</span>
-                  </div>
-                )}
-                {(specificData.duree_pret_mois || specificData.dureePret) && (
-                  <div>
-                    <span className="text-gray-500">Durée :</span>
-                    <span className="ml-2 font-medium">{specificData.duree_pret_mois || specificData.dureePret} mois</span>
-                  </div>
-                )}
-                {(specificData.type_bien_finance || specificData.typeBien) && (
-                  <div>
-                    <span className="text-gray-500">Bien financé :</span>
-                    <span className="ml-2 font-medium">{specificData.type_bien_finance || specificData.typeBien}</span>
-                  </div>
-                )}
+                {renderDetailField("Situation pro", specificData.situation_professionnelle || specificData.situationPro)}
+                {renderDetailField("Montant prêt", specificData.montant_pret || specificData.montantPret ? `${(specificData.montant_pret || specificData.montantPret).toLocaleString()} €` : null)}
+                {renderDetailField("Durée", specificData.duree_pret_mois || specificData.dureePret ? `${specificData.duree_pret_mois || specificData.dureePret} mois` : null)}
+                {renderDetailField("Bien financé", specificData.type_bien_finance || specificData.typeBien)}
+                {renderDetailField("Âge", specificData.age)}
+                {renderDetailField("Revenus mensuels", specificData.revenusmensuels ? `${specificData.revenusmensuels} €` : null)}
+                {renderDetailField("Apport personnel", specificData.apportPersonnel ? `${specificData.apportPersonnel} €` : null)}
               </div>
+              {renderDetailField("Couvertures souhaitées", specificData.couvertures_souhaitees || specificData.couverturesSouhaitees, true) && (
+                <div>
+                  <span className="text-gray-500">Couvertures souhaitées :</span>
+                  <p className="mt-1 text-sm bg-gray-50 p-2 rounded">
+                    {Array.isArray(specificData.couvertures_souhaitees || specificData.couverturesSouhaitees) 
+                      ? (specificData.couvertures_souhaitees || specificData.couverturesSouhaitees).join(', ')
+                      : (specificData.couvertures_souhaitees || specificData.couverturesSouhaitees)
+                    }
+                  </p>
+                </div>
+              )}
               {specificData.etat_sante && (
                 <div>
                   <span className="text-gray-500">État de santé :</span>
@@ -354,7 +312,10 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
         break;
 
       case 'voyage':
-        specificData = demande.assurance_voyage?.[0] || donneesSpecifiques;
+        specificData = { 
+          ...(demande.assurance_voyage?.[0] || {}),
+          ...donneesSpecifiques 
+        };
         if (specificData && Object.keys(specificData).length > 0) {
           return (
             <div className="space-y-3">
@@ -363,37 +324,36 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
                 Détails du voyage
               </h4>
               <div className="grid grid-cols-2 gap-3 text-sm">
-                {specificData.destination && (
-                  <div>
-                    <span className="text-gray-500">Destination :</span>
-                    <span className="ml-2 font-medium">{specificData.destination}</span>
-                  </div>
-                )}
-                {(specificData.motif_voyage || specificData.motifVoyage) && (
-                  <div>
-                    <span className="text-gray-500">Motif :</span>
-                    <span className="ml-2 font-medium">{specificData.motif_voyage || specificData.motifVoyage}</span>
-                  </div>
-                )}
-                {(specificData.date_depart || specificData.dateDepart) && (
-                  <div>
-                    <span className="text-gray-500">Départ :</span>
-                    <span className="ml-2 font-medium">{new Date(specificData.date_depart || specificData.dateDepart).toLocaleDateString('fr-FR')}</span>
-                  </div>
-                )}
-                {(specificData.date_retour || specificData.dateRetour) && (
-                  <div>
-                    <span className="text-gray-500">Retour :</span>
-                    <span className="ml-2 font-medium">{new Date(specificData.date_retour || specificData.dateRetour).toLocaleDateString('fr-FR')}</span>
-                  </div>
-                )}
-                {(specificData.nombre_voyageurs || specificData.nbVoyageurs) && (
-                  <div>
-                    <span className="text-gray-500">Voyageurs :</span>
-                    <span className="ml-2 font-medium">{specificData.nombre_voyageurs || specificData.nbVoyageurs}</span>
-                  </div>
-                )}
+                {renderDetailField("Destination", specificData.destination)}
+                {renderDetailField("Motif", specificData.motif_voyage || specificData.motifVoyage)}
+                {renderDetailField("Départ", specificData.date_depart || specificData.dateDepart ? new Date(specificData.date_depart || specificData.dateDepart).toLocaleDateString('fr-FR') : null)}
+                {renderDetailField("Retour", specificData.date_retour || specificData.dateRetour ? new Date(specificData.date_retour || specificData.dateRetour).toLocaleDateString('fr-FR') : null)}
+                {renderDetailField("Voyageurs", specificData.nombre_voyageurs || specificData.nbVoyageurs)}
+                {renderDetailField("Budget voyage", specificData.budgetVoyage ? `${specificData.budgetVoyage} €` : null)}
+                {renderDetailField("Activités pratiquées", specificData.activitesPratiquees)}
               </div>
+              {renderDetailField("Âges voyageurs", specificData.ages_voyageurs || specificData.agesVoyageurs, true) && (
+                <div>
+                  <span className="text-gray-500">Âges des voyageurs :</span>
+                  <p className="mt-1 text-sm bg-gray-50 p-2 rounded">
+                    {Array.isArray(specificData.ages_voyageurs || specificData.agesVoyageurs) 
+                      ? (specificData.ages_voyageurs || specificData.agesVoyageurs).join(', ')
+                      : (specificData.ages_voyageurs || specificData.agesVoyageurs)
+                    }
+                  </p>
+                </div>
+              )}
+              {renderDetailField("Couvertures souhaitées", specificData.couvertures_souhaitees || specificData.couverturesSouhaitees, true) && (
+                <div>
+                  <span className="text-gray-500">Couvertures souhaitées :</span>
+                  <p className="mt-1 text-sm bg-gray-50 p-2 rounded">
+                    {Array.isArray(specificData.couvertures_souhaitees || specificData.couverturesSouhaitees) 
+                      ? (specificData.couvertures_souhaitees || specificData.couverturesSouhaitees).join(', ')
+                      : (specificData.couvertures_souhaitees || specificData.couverturesSouhaitees)
+                    }
+                  </p>
+                </div>
+              )}
             </div>
           );
         }
