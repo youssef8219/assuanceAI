@@ -1,15 +1,19 @@
-
-import React from 'react';
+import React, { useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { 
   User, Mail, Phone, MapPin, Calendar, FileText, 
   Car, Home, Heart, Bike, CreditCard, Plane, 
-  Clock, AlertCircle, CheckCircle, XCircle, MessageSquare 
+  Clock, AlertCircle, CheckCircle, XCircle, MessageSquare, Send 
 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import jsPDF from 'jspdf';
 
 interface ClientDetailsCardProps {
   demande: any;
@@ -18,6 +22,10 @@ interface ClientDetailsCardProps {
 }
 
 const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, onClose }) => {
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [emailTo, setEmailTo] = useState(demande?.email || '');
+  const [emailSubject, setEmailSubject] = useState(`Détails de la demande d'assurance - ${demande?.nom} ${demande?.prenom}`);
+
   if (!demande) return null;
 
   const getTypeIcon = (type: string) => {
@@ -369,6 +377,222 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
     );
   };
 
+  const generateClientDetailsPDF = () => {
+    const doc = new jsPDF();
+    
+    // Configuration des couleurs
+    const primaryColor = [41, 128, 185];
+    const secondaryColor = [52, 73, 94];
+    
+    let yPosition = 20;
+    const lineHeight = 7;
+    const sectionSpacing = 15;
+    
+    // En-tête
+    doc.setFontSize(20);
+    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.text('DÉTAILS DE LA DEMANDE D\'ASSURANCE', 20, yPosition);
+    yPosition += sectionSpacing;
+    
+    // ID de la demande
+    doc.setFontSize(12);
+    doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+    doc.text(`Demande #${demande.id.slice(0, 8)}`, 20, yPosition);
+    yPosition += sectionSpacing;
+    
+    // Informations client
+    doc.setFontSize(14);
+    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.text('INFORMATIONS CLIENT', 20, yPosition);
+    yPosition += 10;
+    
+    doc.setFontSize(10);
+    doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+    
+    const clientInfo = [
+      `Nom: ${demande.nom} ${demande.prenom}`,
+      `Email: ${demande.email || 'Non renseigné'}`,
+      `Téléphone: ${demande.telephone || 'Non renseigné'}`,
+      `Date de naissance: ${demande.date_naissance ? new Date(demande.date_naissance).toLocaleDateString('fr-FR') : 'Non renseignée'}`,
+      `Adresse: ${demande.adresse_complete || 'Non renseignée'}`,
+      `Code postal: ${demande.code_postal || 'Non renseigné'}`
+    ];
+    
+    clientInfo.forEach(info => {
+      doc.text(info, 20, yPosition);
+      yPosition += lineHeight;
+    });
+    
+    yPosition += sectionSpacing;
+    
+    // Statut de la demande
+    doc.setFontSize(14);
+    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.text('STATUT DE LA DEMANDE', 20, yPosition);
+    yPosition += 10;
+    
+    doc.setFontSize(10);
+    doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+    
+    const statusInfo = [
+      `Type d'assurance: ${getTypeLabel(demande.type_assurance)}`,
+      `Statut: ${demande.statut}`,
+      `Priorité: ${demande.priorite || 'normale'}`,
+      `Conseiller assigné: ${demande.conseiller_assigne || 'Non assigné'}`,
+      `Date de création: ${new Date(demande.date_creation).toLocaleDateString('fr-FR')} à ${new Date(demande.date_creation).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
+      `Dernière modification: ${new Date(demande.date_modification).toLocaleDateString('fr-FR')} à ${new Date(demande.date_modification).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+    ];
+    
+    statusInfo.forEach(info => {
+      doc.text(info, 20, yPosition);
+      yPosition += lineHeight;
+    });
+    
+    yPosition += sectionSpacing;
+    
+    // Détails spécifiques
+    doc.setFontSize(14);
+    doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.text('DÉTAILS SPÉCIFIQUES', 20, yPosition);
+    yPosition += 10;
+    
+    doc.setFontSize(10);
+    doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+    
+    // Récupérer les données spécifiques
+    const donneesSpecifiques = demande.donnees_specifiques || {};
+    const type = demande.type_assurance;
+    let specificData = { ...donneesSpecifiques };
+    
+    // Fusionner avec les données des tables spécifiques
+    switch (type) {
+      case 'auto':
+        specificData = { ...(demande.assurance_auto?.[0] || {}), ...donneesSpecifiques };
+        break;
+      case 'habitation':
+        specificData = { ...(demande.assurance_habitation?.[0] || {}), ...donneesSpecifiques };
+        break;
+      case 'sante':
+        specificData = { ...(demande.assurance_sante?.[0] || {}), ...donneesSpecifiques };
+        break;
+      case 'moto':
+        specificData = { ...(demande.assurance_moto?.[0] || {}), ...donneesSpecifiques };
+        break;
+      case 'emprunteur':
+        specificData = { ...(demande.assurance_emprunteur?.[0] || {}), ...donneesSpecifiques };
+        break;
+      case 'voyage':
+        specificData = { ...(demande.assurance_voyage?.[0] || {}), ...donneesSpecifiques };
+        break;
+    }
+    
+    // Afficher les données spécifiques
+    Object.entries(specificData).forEach(([key, value]) => {
+      if (value && key !== 'id' && key !== 'demande_id' && key !== 'created_at') {
+        const displayValue = Array.isArray(value) ? value.join(', ') : String(value);
+        doc.text(`${key.replace(/_/g, ' ')}: ${displayValue}`, 20, yPosition);
+        yPosition += lineHeight;
+        
+        // Nouvelle page si nécessaire
+        if (yPosition > 270) {
+          doc.addPage();
+          yPosition = 20;
+        }
+      }
+    });
+    
+    // Notes du conseiller
+    if (demande.notes_conseiller) {
+      yPosition += sectionSpacing;
+      if (yPosition > 250) {
+        doc.addPage();
+        yPosition = 20;
+      }
+      
+      doc.setFontSize(14);
+      doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+      doc.text('NOTES DU CONSEILLER', 20, yPosition);
+      yPosition += 10;
+      
+      doc.setFontSize(10);
+      doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+      
+      // Diviser le texte en lignes
+      const notes = doc.splitTextToSize(demande.notes_conseiller, 170);
+      notes.forEach((line: string) => {
+        doc.text(line, 20, yPosition);
+        yPosition += lineHeight;
+      });
+    }
+    
+    return doc;
+  };
+
+  const handleSendEmail = async () => {
+    if (!emailTo) {
+      toast.error("Veuillez saisir une adresse email");
+      return;
+    }
+
+    setIsGenerating(true);
+    try {
+      console.log('Génération du PDF...');
+      const doc = generateClientDetailsPDF();
+      const pdfBlob = doc.output('blob');
+      
+      console.log('Conversion du PDF en base64...');
+      const reader = new FileReader();
+      const pdfBase64 = await new Promise<string>((resolve, reject) => {
+        reader.onload = () => {
+          const result = reader.result as string;
+          resolve(result.split(',')[1]);
+        };
+        reader.onerror = () => reject(new Error('Erreur lors de la lecture du fichier PDF'));
+        reader.readAsDataURL(pdfBlob);
+      });
+
+      console.log('Envoi de l\'email...');
+      const { data, error } = await supabase.functions.invoke('send-email', {
+        body: {
+          to: emailTo,
+          subject: emailSubject,
+          html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+              <h2>Détails de la demande d'assurance</h2>
+              <p>Bonjour,</p>
+              <p>Veuillez trouver ci-joint les détails complets de la demande d'assurance de <strong>${demande.nom} ${demande.prenom}</strong>.</p>
+              <p><strong>Type d'assurance:</strong> ${getTypeLabel(demande.type_assurance)}</p>
+              <p><strong>Statut:</strong> ${demande.statut}</p>
+              <p><strong>Date de création:</strong> ${new Date(demande.date_creation).toLocaleDateString('fr-FR')}</p>
+              <p>Cordialement,<br/>L'équipe AssureAI</p>
+            </div>
+          `,
+          attachments: [
+            {
+              filename: `demande_${demande.nom}_${demande.prenom}_${new Date().toISOString().split('T')[0]}.pdf`,
+              content: pdfBase64,
+              contentType: 'application/pdf'
+            }
+          ]
+        }
+      });
+
+      if (error) {
+        console.error('Erreur de l\'edge function:', error);
+        throw new Error(`Erreur edge function: ${error.message}`);
+      }
+
+      console.log('Email envoyé avec succès:', data);
+      toast.success(`Email envoyé avec succès à ${emailTo}`);
+      
+    } catch (error) {
+      console.error('Erreur lors de l\'envoi:', error);
+      toast.error("Erreur lors de l'envoi de l'email");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
@@ -535,6 +759,44 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
               </CardContent>
             </Card>
           )}
+
+          {/* Section Email */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Send className="w-5 h-5" />
+                Envoyer par email
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div>
+                <Label htmlFor="email_to">Destinataire</Label>
+                <Input
+                  id="email_to"
+                  type="email"
+                  value={emailTo}
+                  onChange={(e) => setEmailTo(e.target.value)}
+                  placeholder="email@exemple.com"
+                />
+              </div>
+              <div>
+                <Label htmlFor="email_subject">Objet</Label>
+                <Input
+                  id="email_subject"
+                  value={emailSubject}
+                  onChange={(e) => setEmailSubject(e.target.value)}
+                />
+              </div>
+              <Button 
+                onClick={handleSendEmail}
+                disabled={isGenerating}
+                className="w-full"
+              >
+                <Send className="w-4 h-4 mr-2" />
+                {isGenerating ? "Envoi en cours..." : "Envoyer le PDF par email"}
+              </Button>
+            </CardContent>
+          </Card>
         </div>
 
         <div className="flex justify-end pt-4 border-t">
