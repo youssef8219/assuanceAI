@@ -82,7 +82,11 @@ const DemandesManagement = () => {
     const matchesStatus = statusFilter === "all" || demande.statut === statusFilter;
     const matchesType = typeFilter === "all" || demande.type_assurance === typeFilter;
     const matchesPriority = priorityFilter === "all" || demande.priorite === priorityFilter;
-    const matchesConseiller = conseillerFilter === "all" || demande.conseiller_assigne === conseillerFilter;
+    
+    // Gérer le filtre conseiller avec la nouvelle valeur "non_assigne"
+    const matchesConseiller = conseillerFilter === "all" || 
+      (conseillerFilter === "non_assigne" && !demande.conseiller_assigne) ||
+      demande.conseiller_assigne === conseillerFilter;
     
     return matchesSearch && matchesStatus && matchesType && matchesPriority && matchesConseiller;
   });
@@ -155,7 +159,6 @@ const DemandesManagement = () => {
     }
   };
 
-  // Actions handlers
   const handleViewDetails = (demande: any) => {
     setSelectedDemande(demande);
     setIsDetailsOpen(true);
@@ -345,7 +348,7 @@ const DemandesManagement = () => {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Tous les conseillers</SelectItem>
-                <SelectItem value="">Non assigné</SelectItem>
+                <SelectItem value="non_assigne">Non assigné</SelectItem>
                 {conseillers.map(conseiller => (
                   <SelectItem key={conseiller.nom} value={conseiller.nom}>
                     {conseiller.nom}
