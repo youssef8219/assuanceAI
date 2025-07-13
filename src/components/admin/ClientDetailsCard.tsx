@@ -24,7 +24,7 @@ interface ClientDetailsCardProps {
 const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, onClose }) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const [emailTo, setEmailTo] = useState(demande?.email || '');
-  const [emailSubject, setEmailSubject] = useState(`Détails de la demande d'assurance - ${demande?.nom} ${demande?.prenom}`);
+  const [emailSubject, setEmailSubject] = useState(`Nouvelle demande ${getTypeLabel(demande?.type_assurance || '')} - ID: ${demande?.id?.slice(0, 8) || ''}`);
 
   if (!demande) return null;
 
@@ -40,7 +40,7 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
     }
   };
 
-  const getTypeLabel = (type: string) => {
+  function getTypeLabel(type: string) {
     const labels = {
       auto: "Assurance Auto",
       habitation: "Assurance Habitation", 
@@ -50,7 +50,7 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
       voyage: "Assurance Voyage"
     };
     return labels[type as keyof typeof labels] || type;
-  };
+  }
 
   const getStatutIcon = (statut: string) => {
     switch (statut) {
@@ -74,24 +74,6 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
         return <Badge variant="secondary" className="bg-red-100 text-red-800">Archivé</Badge>;
       default:
         return <Badge variant="secondary">{statut}</Badge>;
-    }
-  };
-
-  const getPriorityBadge = (priorite: string) => {
-    switch (priorite) {
-      case "urgente":
-        return <Badge variant="destructive" className="flex items-center gap-1">
-          <AlertCircle className="w-3 h-3" />
-          Urgente
-        </Badge>;
-      case "haute":
-        return <Badge variant="secondary" className="bg-orange-100 text-orange-800">Haute</Badge>;
-      case "normale":
-        return <Badge variant="outline">Normale</Badge>;
-      case "basse":
-        return <Badge variant="secondary" className="bg-gray-100 text-gray-600">Basse</Badge>;
-      default:
-        return <Badge variant="outline">Normale</Badge>;
     }
   };
 
@@ -380,86 +362,136 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
   const generateClientDetailsPDF = () => {
     const doc = new jsPDF();
     
-    // Configuration des couleurs
-    const primaryColor = [41, 128, 185];
-    const secondaryColor = [52, 73, 94];
+    // Configuration des couleurs (RGB values 0-255)
+    const primaryColor = [41, 128, 185]; // Bleu professionnel
+    const secondaryColor = [52, 73, 94]; // Gris foncé
+    const lightGray = [248, 249, 250]; // Gris très clair
+    const accentColor = [26, 188, 156]; // Vert menthe
     
-    let yPosition = 20;
-    const lineHeight = 7;
-    const sectionSpacing = 15;
+    let yPosition = 25;
+    const lineHeight = 6;
+    const sectionSpacing = 12;
+    const leftMargin = 25;
+    const rightMargin = 185;
     
-    // En-tête
-    doc.setFontSize(20);
+    // En-tête avec design professionnel
+    doc.setFillColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.rect(0, 0, 210, 35, 'F');
+    
+    // Logo/Nom de l'entreprise
+    doc.setFontSize(24);
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('helvetica', 'bold');
+    doc.text('AssureAI', leftMargin, 20);
+    
+    // Sous-titre
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    doc.text('Solutions d\'assurance personnalisées', leftMargin, 28);
+    
+    yPosition = 50;
+    
+    // Titre du document
+    doc.setFillColor(lightGray[0], lightGray[1], lightGray[2]);
+    doc.rect(leftMargin - 5, yPosition - 8, rightMargin - leftMargin + 10, 15, 'F');
+    
+    doc.setFontSize(18);
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text('DÉTAILS DE LA DEMANDE D\'ASSURANCE', 20, yPosition);
-    yPosition += sectionSpacing;
+    doc.setFont('helvetica', 'bold');
+    doc.text('DÉTAILS DE LA DEMANDE D\'ASSURANCE', leftMargin, yPosition);
     
-    // ID de la demande
-    doc.setFontSize(12);
+    yPosition += 20;
+    
+    // Informations de référence
+    doc.setFontSize(10);
     doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
-    doc.text(`Demande #${demande.id.slice(0, 8)}`, 20, yPosition);
-    yPosition += sectionSpacing;
+    doc.setFont('helvetica', 'normal');
+    doc.text(`Référence: ${demande.id.slice(0, 8).toUpperCase()}`, leftMargin, yPosition);
+    doc.text(`Date: ${new Date().toLocaleDateString('fr-FR')}`, rightMargin - 40, yPosition);
     
-    // Informations client
+    yPosition += sectionSpacing + 5;
+    
+    // Section Informations Client
+    doc.setFillColor(accentColor[0], accentColor[1], accentColor[2]);
+    doc.rect(leftMargin - 2, yPosition - 5, 3, 8, 'F');
+    
     doc.setFontSize(14);
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text('INFORMATIONS CLIENT', 20, yPosition);
-    yPosition += 10;
+    doc.setFont('helvetica', 'bold');
+    doc.text('INFORMATIONS CLIENT', leftMargin + 5, yPosition);
+    yPosition += 12;
     
     doc.setFontSize(10);
     doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+    doc.setFont('helvetica', 'normal');
     
     const clientInfo = [
-      `Nom: ${demande.nom} ${demande.prenom}`,
-      `Email: ${demande.email || 'Non renseigné'}`,
-      `Téléphone: ${demande.telephone || 'Non renseigné'}`,
-      `Date de naissance: ${demande.date_naissance ? new Date(demande.date_naissance).toLocaleDateString('fr-FR') : 'Non renseignée'}`,
-      `Adresse: ${demande.adresse_complete || 'Non renseignée'}`,
-      `Code postal: ${demande.code_postal || 'Non renseigné'}`
+      { label: 'Nom complet', value: `${demande.nom || ''} ${demande.prenom || ''}`.trim() },
+      { label: 'Email', value: demande.email || 'Non renseigné' },
+      { label: 'Téléphone', value: demande.telephone || 'Non renseigné' },
+      { label: 'Date de naissance', value: demande.date_naissance ? new Date(demande.date_naissance).toLocaleDateString('fr-FR') : 'Non renseignée' },
+      { label: 'Adresse', value: demande.adresse_complete || 'Non renseignée' },
+      { label: 'Code postal', value: demande.code_postal || 'Non renseigné' }
     ];
     
-    clientInfo.forEach(info => {
-      doc.text(info, 20, yPosition);
-      yPosition += lineHeight;
+    clientInfo.forEach((info, index) => {
+      if (info.value && info.value !== 'Non renseigné' && info.value !== 'Non renseignée') {
+        doc.setFont('helvetica', 'bold');
+        doc.text(`${info.label}:`, leftMargin, yPosition);
+        doc.setFont('helvetica', 'normal');
+        doc.text(info.value, leftMargin + 35, yPosition);
+        yPosition += lineHeight + 1;
+      }
     });
     
     yPosition += sectionSpacing;
     
-    // Statut de la demande
+    // Section Type d'assurance et Statut
+    doc.setFillColor(accentColor[0], accentColor[1], accentColor[2]);
+    doc.rect(leftMargin - 2, yPosition - 5, 3, 8, 'F');
+    
     doc.setFontSize(14);
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text('STATUT DE LA DEMANDE', 20, yPosition);
-    yPosition += 10;
+    doc.setFont('helvetica', 'bold');
+    doc.text('DEMANDE D\'ASSURANCE', leftMargin + 5, yPosition);
+    yPosition += 12;
     
     doc.setFontSize(10);
     doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+    doc.setFont('helvetica', 'normal');
     
-    const statusInfo = [
-      `Type d'assurance: ${getTypeLabel(demande.type_assurance)}`,
-      `Statut: ${demande.statut}`,
-      `Priorité: ${demande.priorite || 'normale'}`,
-      `Conseiller assigné: ${demande.conseiller_assigne || 'Non assigné'}`,
-      `Date de création: ${new Date(demande.date_creation).toLocaleDateString('fr-FR')} à ${new Date(demande.date_creation).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`,
-      `Dernière modification: ${new Date(demande.date_modification).toLocaleDateString('fr-FR')} à ${new Date(demande.date_modification).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}`
+    const demandeInfo = [
+      { label: 'Type d\'assurance', value: getTypeLabel(demande.type_assurance) },
+      { label: 'Statut', value: demande.statut },
+      { label: 'Date de création', value: `${new Date(demande.date_creation).toLocaleDateString('fr-FR')} à ${new Date(demande.date_creation).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` },
+      { label: 'Dernière modification', value: `${new Date(demande.date_modification).toLocaleDateString('fr-FR')} à ${new Date(demande.date_modification).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` }
     ];
     
-    statusInfo.forEach(info => {
-      doc.text(info, 20, yPosition);
-      yPosition += lineHeight;
+    demandeInfo.forEach((info) => {
+      doc.setFont('helvetica', 'bold');
+      doc.text(`${info.label}:`, leftMargin, yPosition);
+      doc.setFont('helvetica', 'normal');
+      doc.text(info.value, leftMargin + 45, yPosition);
+      yPosition += lineHeight + 1;
     });
     
     yPosition += sectionSpacing;
     
-    // Détails spécifiques
+    // Section Détails spécifiques
+    doc.setFillColor(accentColor[0], accentColor[1], accentColor[2]);
+    doc.rect(leftMargin - 2, yPosition - 5, 3, 8, 'F');
+    
     doc.setFontSize(14);
     doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-    doc.text('DÉTAILS SPÉCIFIQUES', 20, yPosition);
-    yPosition += 10;
+    doc.setFont('helvetica', 'bold');
+    doc.text('DÉTAILS SPÉCIFIQUES', leftMargin + 5, yPosition);
+    yPosition += 12;
     
     doc.setFontSize(10);
     doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+    doc.setFont('helvetica', 'normal');
     
-    // Récupérer les données spécifiques
+    // Récupérer et afficher les données spécifiques
     const donneesSpecifiques = demande.donnees_specifiques || {};
     const type = demande.type_assurance;
     let specificData = { ...donneesSpecifiques };
@@ -486,44 +518,103 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
         break;
     }
     
-    // Afficher les données spécifiques
+    // Afficher les données spécifiques avec un meilleur formatage
+    const fieldsDisplayed = [];
     Object.entries(specificData).forEach(([key, value]) => {
       if (value && key !== 'id' && key !== 'demande_id' && key !== 'created_at') {
+        const displayKey = key.replace(/_/g, ' ').replace(/([A-Z])/g, ' $1').toLowerCase().replace(/^./, str => str.toUpperCase());
         const displayValue = Array.isArray(value) ? value.join(', ') : String(value);
-        doc.text(`${key.replace(/_/g, ' ')}: ${displayValue}`, 20, yPosition);
-        yPosition += lineHeight;
         
-        // Nouvelle page si nécessaire
-        if (yPosition > 270) {
-          doc.addPage();
-          yPosition = 20;
+        if (displayValue.trim()) {
+          doc.setFont('helvetica', 'bold');
+          doc.text(`${displayKey}:`, leftMargin, yPosition);
+          doc.setFont('helvetica', 'normal');
+          
+          // Gérer les longs textes
+          const maxWidth = 120;
+          const lines = doc.splitTextToSize(displayValue, maxWidth);
+          
+          if (lines.length === 1) {
+            doc.text(displayValue, leftMargin + 40, yPosition);
+            yPosition += lineHeight + 1;
+          } else {
+            lines.forEach((line: string, index: number) => {
+              if (index === 0) {
+                doc.text(line, leftMargin + 40, yPosition);
+              } else {
+                doc.text(line, leftMargin + 40, yPosition);
+              }
+              yPosition += lineHeight;
+            });
+            yPosition += 1;
+          }
+          
+          fieldsDisplayed.push(displayKey);
+          
+          // Nouvelle page si nécessaire
+          if (yPosition > 260) {
+            doc.addPage();
+            yPosition = 25;
+          }
         }
       }
     });
     
-    // Notes du conseiller
+    if (fieldsDisplayed.length === 0) {
+      doc.setFont('helvetica', 'italic');
+      doc.setTextColor(150, 150, 150);
+      doc.text('Aucun détail spécifique disponible', leftMargin, yPosition);
+      yPosition += lineHeight + 5;
+    }
+    
+    // Notes du conseiller si présentes
     if (demande.notes_conseiller) {
       yPosition += sectionSpacing;
-      if (yPosition > 250) {
+      if (yPosition > 240) {
         doc.addPage();
-        yPosition = 20;
+        yPosition = 25;
       }
+      
+      doc.setFillColor(accentColor[0], accentColor[1], accentColor[2]);
+      doc.rect(leftMargin - 2, yPosition - 5, 3, 8, 'F');
       
       doc.setFontSize(14);
       doc.setTextColor(primaryColor[0], primaryColor[1], primaryColor[2]);
-      doc.text('NOTES DU CONSEILLER', 20, yPosition);
-      yPosition += 10;
+      doc.setFont('helvetica', 'bold');
+      doc.text('NOTES DU CONSEILLER', leftMargin + 5, yPosition);
+      yPosition += 12;
       
       doc.setFontSize(10);
       doc.setTextColor(secondaryColor[0], secondaryColor[1], secondaryColor[2]);
+      doc.setFont('helvetica', 'normal');
       
-      // Diviser le texte en lignes
-      const notes = doc.splitTextToSize(demande.notes_conseiller, 170);
-      notes.forEach((line: string) => {
-        doc.text(line, 20, yPosition);
+      // Encadrer les notes
+      const notesLines = doc.splitTextToSize(demande.notes_conseiller, rightMargin - leftMargin - 10);
+      const notesHeight = notesLines.length * lineHeight + 8;
+      
+      doc.setFillColor(250, 250, 250);
+      doc.rect(leftMargin, yPosition - 2, rightMargin - leftMargin, notesHeight, 'F');
+      doc.setDrawColor(200, 200, 200);
+      doc.rect(leftMargin, yPosition - 2, rightMargin - leftMargin, notesHeight);
+      
+      yPosition += 4;
+      notesLines.forEach((line: string) => {
+        doc.text(line, leftMargin + 5, yPosition);
         yPosition += lineHeight;
       });
     }
+    
+    // Pied de page professionnel
+    const footerY = 280;
+    doc.setDrawColor(primaryColor[0], primaryColor[1], primaryColor[2]);
+    doc.setLineWidth(0.5);
+    doc.line(leftMargin, footerY, rightMargin, footerY);
+    
+    doc.setFontSize(8);
+    doc.setTextColor(100, 100, 100);
+    doc.setFont('helvetica', 'normal');
+    doc.text('AssureAI - Solutions d\'assurance personnalisées', leftMargin, footerY + 8);
+    doc.text(`Généré le ${new Date().toLocaleDateString('fr-FR')} à ${new Date().toLocaleTimeString('fr-FR')}`, rightMargin - 60, footerY + 8);
     
     return doc;
   };
@@ -557,19 +648,40 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
           to: emailTo,
           subject: emailSubject,
           html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-              <h2>Détails de la demande d'assurance</h2>
-              <p>Bonjour,</p>
-              <p>Veuillez trouver ci-joint les détails complets de la demande d'assurance de <strong>${demande.nom} ${demande.prenom}</strong>.</p>
-              <p><strong>Type d'assurance:</strong> ${getTypeLabel(demande.type_assurance)}</p>
-              <p><strong>Statut:</strong> ${demande.statut}</p>
-              <p><strong>Date de création:</strong> ${new Date(demande.date_creation).toLocaleDateString('fr-FR')}</p>
-              <p>Cordialement,<br/>L'équipe AssureAI</p>
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+              <div style="background: linear-gradient(135deg, #2980b9, #1abc9c); padding: 30px; border-radius: 10px 10px 0 0; text-align: center;">
+                <h1 style="color: white; margin: 0; font-size: 28px;">AssureAI</h1>
+                <p style="color: #ecf0f1; margin: 10px 0 0 0; font-size: 16px;">Solutions d'assurance personnalisées</p>
+              </div>
+              <div style="background: white; padding: 30px; border-radius: 0 0 10px 10px; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                <h2 style="color: #2c3e50; margin-top: 0;">Détails de la demande d'assurance</h2>
+                <p style="color: #34495e; line-height: 1.6;">Bonjour,</p>
+                <p style="color: #34495e; line-height: 1.6;">
+                  Veuillez trouver ci-joint les détails complets de la demande d'assurance suivante :
+                </p>
+                <div style="background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0;">
+                  <p style="margin: 5px 0;"><strong style="color: #2c3e50;">Client :</strong> ${demande.nom} ${demande.prenom}</p>
+                  <p style="margin: 5px 0;"><strong style="color: #2c3e50;">Type d'assurance :</strong> ${getTypeLabel(demande.type_assurance)}</p>
+                  <p style="margin: 5px 0;"><strong style="color: #2c3e50;">Référence :</strong> ${demande.id.slice(0, 8).toUpperCase()}</p>
+                  <p style="margin: 5px 0;"><strong style="color: #2c3e50;">Statut :</strong> ${demande.statut}</p>
+                  <p style="margin: 5px 0;"><strong style="color: #2c3e50;">Date de création :</strong> ${new Date(demande.date_creation).toLocaleDateString('fr-FR')}</p>
+                </div>
+                <p style="color: #34495e; line-height: 1.6;">
+                  Le document PDF joint contient tous les détails et informations spécifiques de cette demande.
+                </p>
+                <p style="color: #34495e; line-height: 1.6;">
+                  Cordialement,<br/>
+                  <strong>L'équipe AssureAI</strong>
+                </p>
+              </div>
+              <div style="text-align: center; padding: 20px; color: #7f8c8d; font-size: 12px;">
+                <p>© ${new Date().getFullYear()} AssureAI - Tous droits réservés</p>
+              </div>
             </div>
           `,
           attachments: [
             {
-              filename: `demande_${demande.nom}_${demande.prenom}_${new Date().toISOString().split('T')[0]}.pdf`,
+              filename: `demande_${getTypeLabel(demande.type_assurance).replace(/\s+/g, '_')}_${demande.nom}_${demande.prenom}_${demande.id.slice(0, 8)}.pdf`,
               content: pdfBase64,
               contentType: 'application/pdf'
             }
@@ -673,7 +785,7 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
                   <h4 className="font-semibold text-gray-700 mb-2">Type d'assurance</h4>
                   <Badge variant="outline" className="flex items-center gap-2 w-fit">
@@ -688,16 +800,6 @@ const ClientDetailsCard: React.FC<ClientDetailsCardProps> = ({ demande, isOpen, 
                     {getStatutIcon(demande.statut)}
                     {getStatutBadge(demande.statut)}
                   </div>
-                </div>
-
-                <div>
-                  <h4 className="font-semibold text-gray-700 mb-2">Priorité</h4>
-                  {getPriorityBadge(demande.priorite || 'normale')}
-                </div>
-
-                <div>
-                  <h4 className="font-semibold text-gray-700 mb-2">Conseiller assigné</h4>
-                  <p className="text-sm">{demande.conseiller_assigne || 'Non assigné'}</p>
                 </div>
               </div>
 
