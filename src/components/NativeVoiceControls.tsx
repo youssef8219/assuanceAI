@@ -17,6 +17,7 @@ interface NativeVoiceControlsProps {
   hasLastMessage?: boolean;
   selectedVoice?: string;
   availableVoicesCount?: number;
+  onVoiceMessage?: (message: string) => void;
 }
 
 const NativeVoiceControls = ({ 
@@ -27,7 +28,8 @@ const NativeVoiceControls = ({
   onStopListening,
   onStopSpeaking,
   onReplayLastMessage,
-  hasLastMessage = false
+  hasLastMessage = false,
+  onVoiceMessage
 }: NativeVoiceControlsProps) => {
   const isMobile = useIsMobile();
 
@@ -63,6 +65,7 @@ const NativeVoiceControls = ({
         isPlaying={isSpeaking}
         onToggleListening={handleToggleListening}
         onTogglePlayback={handleTogglePlayback}
+        onVoiceMessage={onVoiceMessage}
       />
     );
   }

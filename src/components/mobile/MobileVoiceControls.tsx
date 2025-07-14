@@ -2,20 +2,97 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Mic, MicOff, Volume2, VolumeX } from "lucide-react";
+import { useState, useRef, useEffect } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface MobileVoiceControlsProps {
   isListening: boolean;
   isPlaying: boolean;
   onToggleListening: () => void;
   onTogglePlayback: () => void;
+  onVoiceMessage?: (message: string) => void;
 }
 
 const MobileVoiceControls = ({ 
   isListening, 
   isPlaying, 
   onToggleListening, 
-  onTogglePlayback 
+  onTogglePlayback,
+  onVoiceMessage 
 }: MobileVoiceControlsProps) => {
+  const [isRecording, setIsRecording] = useState(false);
+  const [transcript, setTranscript] = useState('');
+  const recognitionRef = useRef<any>(null);
+  const { toast } = useToast();
+
+  // Initialiser la reconnaissance vocale
+  useEffect(() => {
+    if (typeof window !== 'undefined' && ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+      const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      recognitionRef.current = new SpeechRecognition();
+      
+      recognitionRef.current.continuous = false;
+      recognitionRef.current.interimResults = false;
+      recognitionRef.current.lang = 'fr-FR';
+      
+      recognitionRef.current.onstart = () => {
+        setIsRecording(true);
+        console.log('🎤 Reconnaissance vocale démarrée');
+      };
+      
+      recognitionRef.current.onresult = (event: any) => {
+        const transcript = event.results[0][0].transcript;
+        console.log('🎤 Transcript reçu:', transcript);
+        setTranscript(transcript);
+        
+        if (transcript.trim() && onVoiceMessage) {
+          onVoiceMessage(transcript);
+          toast({
+            title: "Message vocal envoyé",
+            description: transcript,
+          });
+        }
+      };
+      
+      recognitionRef.current.onerror = (event: any) => {
+        console.error('Erreur reconnaissance vocale:', event.error);
+        setIsRecording(false);
+        toast({
+          title: "Erreur",
+          description: "Erreur lors de la reconnaissance vocale",
+          variant: "destructive",
+        });
+      };
+      
+      recognitionRef.current.onend = () => {
+        setIsRecording(false);
+        console.log('🎤 Reconnaissance vocale terminée');
+      };
+    }
+    
+    return () => {
+      if (recognitionRef.current) {
+        recognitionRef.current.stop();
+      }
+    };
+  }, [onVoiceMessage, toast]);
+
+  const handleMicClick = () => {
+    if (isRecording) {
+      recognitionRef.current?.stop();
+      setIsRecording(false);
+    } else {
+      if (recognitionRef.current) {
+        recognitionRef.current.start();
+      } else {
+        toast({
+          title: "Non supporté",
+          description: "La reconnaissance vocale n'est pas supportée par votre navigateur",
+          variant: "destructive",
+        });
+      }
+    }
+  };
   return (
     <div className="mx-4 mb-3">
       <div className="bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border rounded-lg p-3 shadow-sm">
@@ -28,12 +105,12 @@ const MobileVoiceControls = ({
           
           <div className="flex items-center gap-2">
             <Button
-              onClick={onToggleListening}
-              variant={isListening ? "destructive" : "default"}
+              onClick={handleMicClick}
+              variant={isRecording ? "destructive" : "default"}
               size="sm"
               className="h-8 w-8 p-0"
             >
-              {isListening ? (
+              {isRecording ? (
                 <MicOff className="w-4 h-4" />
               ) : (
                 <Mic className="w-4 h-4" />
@@ -55,9 +132,9 @@ const MobileVoiceControls = ({
           </div>
         </div>
         
-        {(isListening || isPlaying) && (
+        {(isRecording || isPlaying) && (
           <div className="mt-2 text-center">
-            {isListening && (
+            {isRecording && (
               <div className="inline-flex items-center gap-1 px-2 py-1 bg-destructive/10 text-destructive rounded-md text-xs">
                 <div className="w-1.5 h-1.5 bg-destructive rounded-full animate-pulse" />
                 En écoute
