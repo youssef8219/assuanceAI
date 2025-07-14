@@ -17,74 +17,62 @@ const MobileVoiceControls = ({
   onTogglePlayback 
 }: MobileVoiceControlsProps) => {
   return (
-    <Card className="mx-4 mb-4">
-      <CardContent className="p-4">
-        <div className="text-center mb-4">
-          <h3 className="text-lg font-semibold text-gray-900 mb-2">
-            Contrôles Vocaux
-          </h3>
-          <p className="text-sm text-gray-600">
-            Utilisez votre voix pour interagir avec le conseiller IA
-          </p>
-        </div>
-        
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            onClick={onToggleListening}
-            variant={isListening ? "destructive" : "default"}
-            size="lg"
-            className="flex flex-col items-center gap-2 h-auto py-4"
-          >
-            {isListening ? (
-              <>
-                <MicOff className="w-6 h-6" />
-                <span className="text-xs">Arrêter</span>
-              </>
-            ) : (
-              <>
-                <Mic className="w-6 h-6" />
-                <span className="text-xs">Parler</span>
-              </>
-            )}
-          </Button>
+    <div className="mx-4 mb-3">
+      <div className="bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 border rounded-lg p-3 shadow-sm">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <h4 className="text-sm font-medium text-foreground">
+              Contrôles Vocaux
+            </h4>
+          </div>
           
-          <Button
-            onClick={onTogglePlayback}
-            variant={isPlaying ? "destructive" : "outline"}
-            size="lg"
-            className="flex flex-col items-center gap-2 h-auto py-4"
-          >
-            {isPlaying ? (
-              <>
-                <VolumeX className="w-6 h-6" />
-                <span className="text-xs">Couper</span>
-              </>
-            ) : (
-              <>
-                <Volume2 className="w-6 h-6" />
-                <span className="text-xs">Audio</span>
-              </>
-            )}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={onToggleListening}
+              variant={isListening ? "destructive" : "default"}
+              size="sm"
+              className="h-8 w-8 p-0"
+            >
+              {isListening ? (
+                <MicOff className="w-4 h-4" />
+              ) : (
+                <Mic className="w-4 h-4" />
+              )}
+            </Button>
+            
+            <Button
+              onClick={onTogglePlayback}
+              variant={isPlaying ? "destructive" : "outline"}
+              size="sm"
+              className="h-8 w-8 p-0"
+            >
+              {isPlaying ? (
+                <VolumeX className="w-4 h-4" />
+              ) : (
+                <Volume2 className="w-4 h-4" />
+              )}
+            </Button>
+          </div>
         </div>
         
-        {isListening && (
-          <div className="mt-4 text-center">
-            <div className="inline-block px-3 py-1 bg-red-100 text-red-700 rounded-full text-xs">
-              🎤 En écoute...
-            </div>
+        {(isListening || isPlaying) && (
+          <div className="mt-2 text-center">
+            {isListening && (
+              <div className="inline-flex items-center gap-1 px-2 py-1 bg-destructive/10 text-destructive rounded-md text-xs">
+                <div className="w-1.5 h-1.5 bg-destructive rounded-full animate-pulse" />
+                En écoute
+              </div>
+            )}
+            {isPlaying && (
+              <div className="inline-flex items-center gap-1 px-2 py-1 bg-primary/10 text-primary rounded-md text-xs ml-2">
+                <div className="w-1.5 h-1.5 bg-primary rounded-full animate-pulse" />
+                Lecture
+              </div>
+            )}
           </div>
         )}
-        
-        {isPlaying && (
-          <div className="mt-4 text-center">
-            <div className="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs">
-              🔊 Lecture en cours...
-            </div>
-          </div>
-        )}
-      </CardContent>
-    </Card>
+      </div>
+    </div>
   );
 };
 
