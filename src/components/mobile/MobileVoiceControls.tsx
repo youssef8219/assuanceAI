@@ -34,6 +34,7 @@ const MobileVoiceControls = ({
       recognitionRef.current.continuous = false;
       recognitionRef.current.interimResults = false;
       recognitionRef.current.lang = 'fr-FR';
+      recognitionRef.current.maxAlternatives = 1;
       
       recognitionRef.current.onstart = () => {
         setIsRecording(true);
@@ -57,11 +58,21 @@ const MobileVoiceControls = ({
       recognitionRef.current.onerror = (event: any) => {
         console.error('Erreur reconnaissance vocale:', event.error);
         setIsRecording(false);
-        toast({
-          title: "Erreur",
-          description: "Erreur lors de la reconnaissance vocale",
-          variant: "destructive",
-        });
+        
+        // Ne pas afficher d'erreur pour "no-speech" - c'est normal
+        if (event.error === 'no-speech') {
+          console.log('🔇 Aucune parole détectée - essayez de parler plus fort ou plus près du microphone');
+          return;
+        }
+        
+        // Afficher une erreur seulement pour les vraies erreurs
+        if (event.error !== 'aborted') {
+          toast({
+            title: "Erreur",
+            description: "Problème avec le microphone. Vérifiez les permissions.",
+            variant: "destructive",
+          });
+        }
       };
       
       recognitionRef.current.onend = () => {
@@ -83,7 +94,17 @@ const MobileVoiceControls = ({
       setIsRecording(false);
     } else {
       if (recognitionRef.current) {
-        recognitionRef.current.start();
+        try {
+          recognitionRef.current.start();
+          console.log('🎤 Démarrage de la reconnaissance vocale...');
+        } catch (error) {
+          console.error('Erreur lors du démarrage:', error);
+          toast({
+            title: "Erreur",
+            description: "Impossible de démarrer la reconnaissance vocale",
+            variant: "destructive",
+          });
+        }
       } else {
         toast({
           title: "Non supporté",
