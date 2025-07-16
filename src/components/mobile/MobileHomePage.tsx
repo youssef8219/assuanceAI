@@ -44,6 +44,51 @@ const MobileHomePage = () => {
     { step: "4", title: "Obtenez", description: "Recevez votre devis" }
   ];
 
+  const aiAgents = [
+    { 
+      name: "Auto", 
+      icon: "🚗", 
+      type: "auto",
+      gradient: "from-blue-500 to-blue-600",
+      description: "Devis véhicule instantané"
+    },
+    { 
+      name: "Habitation", 
+      icon: "🏠", 
+      type: "habitation",
+      gradient: "from-green-500 to-green-600",
+      description: "Protection logement"
+    },
+    { 
+      name: "Santé", 
+      icon: "🏥", 
+      type: "sante",
+      gradient: "from-red-500 to-red-600",
+      description: "Mutuelle personnalisée"
+    },
+    { 
+      name: "Moto", 
+      icon: "🏍️", 
+      type: "moto",
+      gradient: "from-orange-500 to-orange-600",
+      description: "Deux-roues sécurisé"
+    },
+    { 
+      name: "Emprunteur", 
+      icon: "🏦", 
+      type: "emprunteur",
+      gradient: "from-purple-500 to-purple-600",
+      description: "Crédit protégé"
+    },
+    { 
+      name: "Voyage", 
+      icon: "✈️", 
+      type: "voyage",
+      gradient: "from-teal-500 to-teal-600",
+      description: "Sérénité voyage"
+    }
+  ];
+
   return (
     <div className="min-h-screen bg-white">
       <MobileHeroSection 
@@ -65,32 +110,53 @@ const MobileHomePage = () => {
           ))}
         </div>
 
-        {/* Quick Access to AI Agents */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 shadow-lg mb-6">
-          <h2 className="text-xl font-bold text-center text-gray-900 mb-4">
-            🤖 Accès Rapide aux Agents IA
-          </h2>
-          <p className="text-center text-gray-600 mb-4 text-sm">
-            Lancez directement une conversation avec nos agents spécialisés
-          </p>
+        {/* Quick Access to AI Agents - Enhanced */}
+        <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 rounded-xl p-5 shadow-lg mb-6 border border-blue-100">
+          <div className="text-center mb-5">
+            <h2 className="text-xl font-bold text-gray-900 mb-2">
+              🤖 Agents IA Spécialisés
+            </h2>
+            <p className="text-gray-600 text-sm leading-relaxed">
+              Choisissez votre expert et lancez votre conversation
+            </p>
+            <div className="w-12 h-0.5 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto mt-3 rounded-full"></div>
+          </div>
+          
           <div className="grid grid-cols-2 gap-3">
-            {[
-              { name: "Auto", icon: "🚗", type: "auto" },
-              { name: "Habitation", icon: "🏠", type: "habitation" },
-              { name: "Santé", icon: "🏥", type: "sante" },
-              { name: "Moto", icon: "🏍️", type: "moto" },
-              { name: "Emprunteur", icon: "🏦", type: "emprunteur" },
-              { name: "Voyage", icon: "✈️", type: "voyage" }
-            ].map((agent, index) => (
+            {aiAgents.map((agent, index) => (
               <button
                 key={index}
                 onClick={() => window.location.href = `/prospect?insurance=${agent.type}&chat=true`}
-                className="bg-white rounded-lg p-3 shadow-md hover:shadow-lg transition-all duration-200 hover:scale-105 border border-blue-100"
+                className="group relative bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition-all duration-300 hover:scale-105 border border-gray-100 hover:border-gray-200 active:scale-95"
               >
-                <div className="text-2xl mb-1">{agent.icon}</div>
-                <div className="text-sm font-medium text-gray-800">{agent.name}</div>
+                {/* Gradient overlay on hover */}
+                <div className={`absolute inset-0 bg-gradient-to-r ${agent.gradient} opacity-0 group-hover:opacity-5 rounded-xl transition-opacity duration-300`}></div>
+                
+                {/* Content */}
+                <div className="relative z-10">
+                  <div className="text-3xl mb-2 group-hover:scale-110 transition-transform duration-300">
+                    {agent.icon}
+                  </div>
+                  <div className="text-sm font-semibold text-gray-800 mb-1 group-hover:text-gray-900">
+                    {agent.name}
+                  </div>
+                  <div className="text-xs text-gray-500 group-hover:text-gray-600">
+                    {agent.description}
+                  </div>
+                </div>
+                
+                {/* Subtle pulse effect */}
+                <div className="absolute inset-0 rounded-xl border-2 border-transparent group-hover:border-blue-200 group-hover:animate-pulse"></div>
               </button>
             ))}
+          </div>
+          
+          {/* Call to action */}
+          <div className="text-center mt-4 pt-3 border-t border-gray-100">
+            <p className="text-xs text-gray-500 flex items-center justify-center">
+              <span className="animate-pulse mr-1">💬</span>
+              Chat instantané • Devis en temps réel
+            </p>
           </div>
         </div>
 
