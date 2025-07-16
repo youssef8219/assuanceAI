@@ -126,7 +126,7 @@ const MobileHomePage = () => {
             {aiAgents.map((agent, index) => (
               <button
                 key={index}
-                onClick={() => window.location.href = `/prospect?insurance=${agent.type}&chat=true`}
+                onClick={() => window.location.href = `/prospect?type=${agent.type}`}
                 className="group relative bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition-all duration-300 hover:scale-105 border border-gray-100 hover:border-gray-200 active:scale-95"
               >
                 {/* Gradient overlay on hover */}
