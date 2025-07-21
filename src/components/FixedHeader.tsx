@@ -44,7 +44,7 @@ const FixedHeader = () => {
           <NotificationBar />
         </div>
 
-        <div className="text-sm text-muted-foreground">
+        <div className="text-sm text-muted-foreground flex flex-col items-end whitespace-nowrap">
           <div className="capitalize">{currentDate}</div>
           <div className="font-mono">{currentTimeString}</div>
         </div>

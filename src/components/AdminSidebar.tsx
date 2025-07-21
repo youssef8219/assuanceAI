@@ -55,16 +55,14 @@ const AdminSidebar = ({
   };
   return <Sidebar>
       <SidebarHeader>
-        <div className="p-4 flex flex-col items-center space-y-3">
-          <div className="w-8 h-8 bg-black rounded-lg flex items-center justify-center">
-            <FileText className="w-4 h-4 text-white" />
+        <div className="p-4 flex items-center gap-2">
+          <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center">
+            <FileText className="w-4 h-4 text-primary-foreground" />
           </div>
-          <div className="text-center">
+          <div>
             <h2 className="text-lg font-semibold">Administration</h2>
             <p className="text-xs text-muted-foreground">AssuranceIA</p>
-            {adminSession && <p className="text-xs text-green-600 mt-1">
-                Connecté: {adminSession.email}
-              </p>}
+            
           </div>
         </div>
       </SidebarHeader>

@@ -28,6 +28,7 @@ export const useNativeSpeechVoice = ({
   const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
   const isManualStopRef = useRef<boolean>(false);
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const hasSpokenNameRef = useRef<boolean>(false);
   const { toast } = useToast();
 
   const loadAvailableVoices = useCallback(() => {
@@ -61,8 +62,13 @@ export const useNativeSpeechVoice = ({
 
   // Sélection optimale de voix avec critères améliorés
   const selectOptimalVoice = useCallback((voices: SpeechSynthesisVoice[], gender: 'male' | 'female', agentName: string) => {
-    if (voices.length === 0 || !isActive) return;
+    if (voices.length === 0 || !isActive) {
+      console.warn('Aucune voix disponible ou composant inactif');
+      return;
+    }
 
+    console.log('Voix disponibles pour la sélection:', voices.map(v => `${v.name} (${v.lang})`));
+    
     let bestVoice: SpeechSynthesisVoice | null = null;
     let bestScore = 0;
 
@@ -157,8 +163,12 @@ export const useNativeSpeechVoice = ({
       }
     }
     
-    if (!bestVoice && voices.length > 0) {
-      bestVoice = voices[0];
+    // Si aucune voix n'a été sélectionnée, essayer de trouver une voix française ou prendre la première disponible
+    if (!bestVoice) {
+      // Essayer de trouver une voix française
+      const frenchVoice = voices.find(v => v.lang.toLowerCase().includes('fr'));
+      bestVoice = frenchVoice || voices[0];
+      console.warn('Aucune voix optimale trouvée, utilisation de:', bestVoice?.name || 'première voix disponible');
     }
     
     setSelectedVoice(bestVoice);
@@ -458,6 +468,12 @@ export const useNativeSpeechVoice = ({
     console.log('🔇 Synthèse vocale arrêtée');
   }, []);
 
+  // Réinitialiser le suivi du nom quand la conversation se termine
+  const resetConversation = useCallback(() => {
+    hasSpokenNameRef.current = false;
+    console.log('🔄 Réinitialisation du suivi du nom de l\'utilisateur');
+  }, []);
+
   const replayLastMessage = useCallback(() => {
     if (!isActive) return;
 
@@ -700,12 +716,10 @@ export const useNativeSpeechVoice = ({
     speak: speakWithNativeAPI,
     stopSpeaking,
     replayLastMessage,
-    hasLastMessage,
-    isAvailable: isSupported && isActive,
-    selectedVoice: selectedVoice?.name || 'Synthèse vocale optimisée',
-    availableVoicesCount: availableVoices.length,
+    resetConversation,
     availableVoices,
-    microphonePermission: 'granted' as const
+    selectedVoice,
+    setSelectedVoice
   };
 };
 

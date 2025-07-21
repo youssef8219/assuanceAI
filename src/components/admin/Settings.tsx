@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Save } from "lucide-react";
 import ApiKeysSection from "./settings/ApiKeysSection";
@@ -51,6 +51,32 @@ const Settings = () => {
 
   // Custom Codes State
   const [customCodes, setCustomCodes] = useState<CustomCode[]>([]);
+  // Ref to avoid saving on initial load
+  const initialCodesLoad = useRef(true);
+
+  // Auto-persist custom codes to Supabase whenever they change (except first load)
+  useEffect(() => {
+    if (initialCodesLoad.current) {
+      initialCodesLoad.current = false;
+      return;
+    }
+
+    const persistCodes = async () => {
+      try {
+        await supabase.from('app_settings').upsert(
+          { key: 'custom_codes', value: JSON.stringify(customCodes) },
+          { onConflict: 'key' }
+        );
+        console.log('✅ Custom codes synced');
+      } catch (err) {
+        console.error('❌ Error syncing custom codes:', err);
+      }
+    };
+
+    // Lightweight debounce (prevents multiple rapid requests)
+    const debounce = setTimeout(persistCodes, 500);
+    return () => clearTimeout(debounce);
+  }, [customCodes]);
 
   // SMTP Settings State
   const [smtpHost, setSmtpHost] = useState('');
@@ -215,7 +241,7 @@ const Settings = () => {
 
   if (isLoading) {
     return (
-      <div className="p-6 max-w-4xl mx-auto bg-gray-50 dark:bg-gray-900 min-h-screen">
+      <div className="p-6 w-full bg-gray-50 dark:bg-gray-900 min-h-screen">
         <div className="flex justify-center items-center h-64">
           <div className="text-lg text-gray-600 dark:text-gray-400">
             Chargement des paramètres...
@@ -226,7 +252,7 @@ const Settings = () => {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto bg-gray-50 dark:bg-gray-900 min-h-screen">
+    <div className="p-6 w-full bg-gray-50 dark:bg-gray-900 min-h-screen">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">Paramètres</h1>
         <Button 

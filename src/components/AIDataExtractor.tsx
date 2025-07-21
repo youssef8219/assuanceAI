@@ -5,9 +5,10 @@ import { TypeAssurance } from '@/services/demandesService';
 interface AIDataExtractorProps {
   messages: Array<{ role: string; content: string }>;
   insuranceType: string;
+  onSaveSuccess?: (clientData: any) => Promise<void>;
 }
 
-const AIDataExtractor = ({ messages, insuranceType }: AIDataExtractorProps) => {
+const AIDataExtractor = ({ messages, insuranceType, onSaveSuccess }: AIDataExtractorProps) => {
   const typeMapping: { [key: string]: TypeAssurance } = {
     'Assurance Auto': 'auto',
     'Assurance Habitation': 'habitation', 
@@ -434,6 +435,14 @@ const AIDataExtractor = ({ messages, insuranceType }: AIDataExtractorProps) => {
             const success = await saveCollectedData(allData);
             if (success) {
               console.log('✅ Sauvegarde réussie!');
+              // Appeler la fonction de rappel après une sauvegarde réussie
+              if (onSaveSuccess) {
+                try {
+                  await onSaveSuccess(allData);
+                } catch (error) {
+                  console.error('Erreur lors de l\'envoi de l\'email de confirmation:', error);
+                }
+              }
             } else {
               console.error('❌ Échec de la sauvegarde');
             }

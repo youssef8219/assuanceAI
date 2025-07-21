@@ -96,7 +96,7 @@ const NativeVoiceChatIntegration: React.FC<NativeVoiceChatIntegrationProps> = ({
       onStopListening={voiceSystem.stopListening}
       onStopSpeaking={voiceSystem.stopSpeaking}
       onReplayLastMessage={voiceSystem.replayLastMessage}
-      hasLastMessage={voiceSystem.hasLastMessage}
+      hasLastMessage={!!voiceSystem.lastMessage}
       onVoiceMessage={onSendMessage}
     />
   );

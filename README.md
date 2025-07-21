@@ -1,73 +1,92 @@
-# Welcome to your Lovable project
+# Assure AI Connect - Tableau de Bord Administrateur
 
-## Project info
+Application web moderne pour la gestion des utilisateurs et des données d'assurance, construite avec React, TypeScript, Vite et Supabase.
 
-**URL**: https://lovable.dev/projects/98dc1cc8-3ac8-4b3f-b56b-a8b33697c15a
+## 🚀 Fonctionnalités
 
-## How can I edit this code?
+- Authentification sécurisée avec Supabase
+- Gestion des utilisateurs (CRUD)
+- Tableau de bord administratif
+- Interface utilisateur réactive avec Tailwind CSS et Radix UI
+- Gestion d'état avec React Query
+- Validation des formulaires avec Zod et React Hook Form
 
-There are several ways of editing your application.
+## 🛠 Configuration requise
 
-**Use Lovable**
+- Node.js 18+ et npm 8+
+- Compte Supabase
+- Compte Vercel (pour le déploiement)
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/98dc1cc8-3ac8-4b3f-b56b-a8b33697c15a) and start prompting.
+## 🚀 Démarrage rapide
 
-Changes made via Lovable will be committed automatically to this repo.
+1. **Cloner le dépôt**
+   ```bash
+   git clone <url-du-dépôt>
+   cd assure-ai-connect-83-23
+   ```
 
-**Use your preferred IDE**
+2. **Installer les dépendances**
+   ```bash
+   npm install
+   ```
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+3. **Configurer les variables d'environnement**
+   Créez un fichier `.env` à la racine du projet avec les variables suivantes :
+   ```env
+   VITE_SUPABASE_URL=votre_url_supabase
+   VITE_SUPABASE_ANON_KEY=votre_cle_anon_supabase
+   ```
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+4. **Démarrer l'environnement de développement**
+   ```bash
+   npm run dev
+   ```
 
-Follow these steps:
+5. **Construire pour la production**
+   ```bash
+   npm run build:prod
+   ```
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+## 🚀 Déploiement sur Vercel
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+1. **Préparer le projet**
+   - Assurez-vous que toutes les variables d'environnement sont configurées dans les paramètres de votre projet Vercel
+   - Vérifiez que le fichier `vercel.json` est correctement configuré
 
-# Step 3: Install the necessary dependencies.
-npm i
+2. **Déployer**
+   - Connectez votre dépôt GitHub à Vercel
+   - Configurez les variables d'environnement dans les paramètres du projet Vercel
+   - Déclenchez un nouveau déploiement
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+## 🛠 Scripts disponibles
+
+- `npm run dev` - Démarrer le serveur de développement
+- `npm run build` - Construire pour la production
+- `npm run build:prod` - Construire pour la production avec optimisation
+- `npm run preview` - Prévisualiser la version de production localement
+- `npm run lint` - Linter le code
+- `npm run lint:fix` - Corriger automatiquement les problèmes de linting
+- `npm run type-check` - Vérifier les types TypeScript
+
+## 📁 Structure du projet
+
+```
+src/
+├── components/     # Composants réutilisables
+├── pages/         # Pages de l'application
+├── hooks/         # Hooks personnalisés
+├── lib/           # Utilitaires et configurations
+├── styles/        # Styles globaux
+└── types/         # Définitions de types TypeScript
 ```
 
-**Edit a file directly in GitHub**
+## 🔒 Sécurité
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+- Toutes les données sensibles sont stockées dans des variables d'environnement
+- Les routes d'administration sont protégées
+- Les en-têtes de sécurité sont configurés dans `vercel.json`
+- La validation des entrées est effectuée avec Zod
 
-**Use GitHub Codespaces**
+## 📄 Licence
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
-
-## What technologies are used for this project?
-
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/98dc1cc8-3ac8-4b3f-b56b-a8b33697c15a) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+Ce projet est sous licence MIT.

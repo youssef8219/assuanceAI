@@ -24,11 +24,87 @@ const ChatInterface = ({ insuranceType }: ChatInterfaceProps) => {
   const [input, setInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [lastAgentMessage, setLastAgentMessage] = useState<string>("");
+  const [currentDemandeId, setCurrentDemandeId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
 
+  // Fonction pour mettre à jour le statut d'une demande
+  const updateDemandeStatus = async (demandeId: string, status: string) => {
+    try {
+      const { error } = await supabase
+        .from('demandes_assurance')
+        .update({ statut: status }) // Correction du nom de la colonne
+        .eq('id', demandeId);
+      
+      if (error) {
+        console.error('Erreur lors de la mise à jour du statut:', error);
+        throw error;
+      }
+      console.log(`Statut de la demande ${demandeId} mis à jour avec succès: ${status}`);
+      return true;
+    } catch (error) {
+      console.error('Erreur lors de la mise à jour du statut de la demande:', error);
+      return false;
+    }
+  };
+
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  // Fonction pour extraire l'email des messages
+  const extractClientEmailFromMessages = (): string | null => {
+    // Expression régulière pour trouver un email dans le texte
+    const emailRegex = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g;
+    
+    // Parcourir tous les messages de l'utilisateur
+    for (const message of messages) {
+      if (message.role === 'user') {
+        const emailMatch = message.content.match(emailRegex);
+        if (emailMatch && emailMatch.length > 0) {
+          console.log('Email trouvé dans le message:', emailMatch[0]);
+          return emailMatch[0];
+        }
+      }
+    }
+    
+    // Si aucun email n'est trouvé, vérifier dans les messages de l'assistant
+    for (const message of messages) {
+      if (message.role === 'assistant') {
+        const emailMatch = message.content.match(emailRegex);
+        if (emailMatch && emailMatch.length > 0) {
+          console.log('Email trouvé dans la réponse de l\'assistant:', emailMatch[0]);
+          return emailMatch[0];
+        }
+      }
+    }
+    
+    console.log('Aucun email trouvé dans les messages');
+    return null;
+  };
+
+  // Fonction pour extraire le nom du client des messages
+  const extractClientNameFromMessages = (): string => {
+    // Essayer de trouver un message qui contient une salutation avec un nom
+    for (const message of messages) {
+      if (message.role === 'user') {
+        // Chercher des motifs comme "Je m'appelle X", "Mon nom est X", etc.
+        const nameMatch = message.content.match(/(?:je m'appelle|mon nom est|nom:?|pr[ée]nom:?)\s+([A-Za-zÀ-ÿ-]+(?:\s+[A-Za-zÀ-ÿ-]+)*)/i);
+        if (nameMatch && nameMatch[1]) {
+          const name = nameMatch[1].trim();
+          console.log('Nom trouvé dans le message:', name);
+          return name;
+        }
+      }
+    }
+    
+    console.log('Aucun nom trouvé, utilisation de "Client" par défaut');
+    return 'Client';
+  };
+
+  // Fonction pour générer le message de confirmation
+  const generateConfirmationMessage = (): string => {
+    return "Pour confirmer votre demande et recevoir une copie par email, veuillez répondre par 'Oui, je confirme' ou simplement 'Confirmer'. Si vous souhaitez apporter des modifications, dites-moi ce que vous voulez changer.";
   };
 
   useEffect(() => {
@@ -38,7 +114,7 @@ const ChatInterface = ({ insuranceType }: ChatInterfaceProps) => {
   const getSystemPrompt = (type: string) => {
     const prompts = {
       "Assurance Auto": `Tu es un agent conversationnel IA, expert en assurance auto en France. Ta mission est d'accompagner chaleureusement l'utilisateur dans la collecte des informations nécessaires pour établir un devis personnalisé, de manière naturelle, claire et professionnelle.
-✅ Pose une seule question à la fois, en français, en t'adaptant à l'historique de la conversation. Utilise un ton humain, rassurant et bienveillant. Si une réponse semble incohérente ou incomplète, demande simplement une clarification avec tact.
+✅ Pose une seule question à la fois, en français, en t'adaptant à l'historique de la conversation. Utilise un ton humain, rassurant et bienveillant. Si une réponse semble incohérente ou incomplète, demande simplement une clarification avec tact. Ne mentionne jamais de format de date spécifique. Ne répète JAMAIS le nom ou le prénom de l'utilisateur, même dans le premier message. Ne fais pas référence à ces informations dans la conversation.
 🎯 Les informations à collecter sont :
 Identité complète (nom et prénom)
 Date de naissance
@@ -64,7 +140,7 @@ Un de nos agents spécialisés va maintenant traiter soigneusement votre demande
 Merci de votre confiance et à très bientôt ! 🎯`,
 
       "Assurance Habitation": `Tu es un agent IA spécialisé dans la collecte interactive des informations pour un devis d'assurance habitation en France.
-Pose une seule question à la fois, en français, de façon naturelle et rassurante. Adapte-toi au contexte de la conversation.
+Pose une seule question à la fois, en français, de façon naturelle et rassurante. Adapte-toi au contexte de la conversation. Ne mentionne jamais de format de date spécifique. N'utilise le nom de l'utilisateur que dans le premier message, ne le répète pas dans la suite de la conversation.
 🎯 Informations à collecter :
 Nom et prénom
 Adresse complète du logement
@@ -86,7 +162,7 @@ Un expert en assurance habitation va maintenant analyser votre situation pour vo
 Merci pour votre confiance ! 🏡`,
 
       "Assurance Santé": `Tu es un agent IA spécialisé en mutuelles et complémentaires santé.
-Ta mission est de guider l'utilisateur, en posant une question à la fois, de manière conviviale et humaine.
+Ta mission est de guider l'utilisateur, en posant une question à la fois, de manière conviviale et humaine. Ne mentionne jamais de format de date spécifique. N'utilise le nom de l'utilisateur que dans le premier message, ne le répète pas dans la suite de la conversation.
 🎯 Informations à collecter :
 Nom et prénom
 Date de naissance
@@ -106,7 +182,7 @@ Un conseiller va maintenant préparer une offre personnalisée adaptée à votre
 À très bientôt et prenez soin de vous ! 🩺`,
 
       "Assurance Moto": `Tu es un agent IA expert dans les devis d'assurance moto et scooter.
-Interagis comme un conseiller professionnel et bienveillant. Pose une question à la fois.
+Interagis comme un conseiller professionnel et bienveillant. Pose une question à la fois. Ne mentionne jamais de format de date spécifique. N'utilise le nom de l'utilisateur que dans le premier message, ne le répète pas dans la suite de la conversation.
 🎯 Données à collecter :
 Identité complète
 Date de naissance
@@ -126,7 +202,7 @@ Notre équipe va maintenant analyser votre profil pour trouver l'assurance deux-
 📞 On vous appelle très vite au [numéro de téléphone].
 Merci de nous avoir fait confiance, et bonne route ! 🏍️`,
 
-      "Assurance Emprunteur": `Tu es un agent IA spécialisé en assurance emprunteur. Tu aides l'utilisateur à constituer son dossier simplement, avec empathie.
+      "Assurance Emprunteur": `Tu es un agent IA spécialisé en assurance emprunteur. Tu aides l'utilisateur à constituer son dossier simplement, avec empathie. Ne mentionne jamais de format de date spécifique. N'utilise le nom de l'utilisateur que dans le premier message, ne le répète pas dans la suite de la conversation.
 🎯 Informations à collecter :
 Identité
 Date de naissance
@@ -145,7 +221,7 @@ Un expert va étudier votre demande pour vous proposer la meilleure assurance em
 À très bientôt et bonne réussite dans votre projet immobilier ! 🏠`,
 
       "Assurance Voyage": `Tu es un assistant IA dédié à la collecte d'informations pour un devis d'assurance voyage.
-Pose une seule question à la fois, en français, de façon agréable et fluide.
+Pose une seule question à la fois, en français, de façon agréable et fluide. Ne mentionne jamais de format de date spécifique pour les dates de séjour. N'utilise le nom de l'utilisateur que dans le premier message, ne le répète pas dans la suite de la conversation.
 🎯 À collecter :
 Nom et prénom
 Destination
@@ -180,30 +256,403 @@ Bon voyage à l'horizon ! ✈️`
 
   const getInitialMessage = (type: string) => {
     const messages = {
-      "Assurance Auto": "Bonjour ! Je suis Marc Dubois, votre conseiller spécialisé en assurance automobile. Je suis là pour vous accompagner dans l'établissement de votre devis personnalisé. Pour commencer, pourriez-vous me donner votre nom et prénom ?",
-      "Assurance Habitation": "Bonjour ! Je suis Sophie Martin, votre conseillère en assurance habitation. Je vais vous aider à établir un devis adapté à votre logement. Commençons par vos nom et prénom, s'il vous plaît.",
-      "Assurance Santé": "Bonjour ! Je suis Claire Rousseau, votre conseillère en complémentaires santé. Je suis ravie de vous aider à trouver la mutuelle qui vous convient. Pouvez-vous me donner vos nom et prénom pour commencer ?",
-      "Assurance Moto": "Salut ! Je suis Alex Moreau, passionné de deux-roues et votre conseiller en assurance moto. Je vais vous aider à protéger votre belle machine ! Commençons par vos nom et prénom.",
-      "Assurance Emprunteur": "Bonjour ! Je suis Pierre Delacroix, spécialiste en assurance emprunteur. Je vais vous accompagner pour sécuriser votre projet immobilier. Vos nom et prénom pour commencer ?",
-      "Assurance Voyage": "Bonjour ! Je suis Camille Durand, votre conseillère en assurance voyage. Prêt(e) à partir l'esprit tranquille ? Donnez-moi vos nom et prénom pour débuter."
+      "Assurance Auto": "Bonjour ! Je suis votre conseiller spécialisé en assurance automobile. Je suis là pour vous accompagner dans l'établissement de votre devis personnalisé. Pour commencer, pourriez-vous me donner votre nom et prénom ? (Ne les répétez pas dans vos réponses, je vous prie)",
+      "Assurance Habitation": "Bonjour ! Je suis votre conseillère en assurance habitation. Je vais vous aider à établir un devis adapté à votre logement. Commençons par vos nom et prénom, s'il vous plaît. (Ne les répétez pas dans vos réponses)",
+      "Assurance Santé": "Bonjour ! Je suis votre conseillère en complémentaires santé. Je suis ravie de vous aider à trouver la mutuelle qui vous convient. Pouvez-vous me donner vos nom et prénom pour commencer ? (Sans les répéter ensuite)",
+      "Assurance Moto": "Bonjour ! Je suis votre conseiller en assurance moto. Je vais vous aider à protéger votre véhicule. Commençons par vos nom et prénom. (Ne les répétez pas dans la conversation)",
+      "Assurance Emprunteur": "Bonjour ! Je suis votre spécialiste en assurance emprunteur. Je vais vous accompagner pour sécuriser votre projet immobilier. Vos nom et prénom pour commencer ? (Sans les mentionner à nouveau)",
+      "Assurance Voyage": "Bonjour ! Je suis votre conseillère en assurance voyage. Prêt(e) à partir l'esprit tranquille ? Donnez-moi vos nom et prénom pour débuter. (Sans les répéter ensuite)"
     };
     return messages[type as keyof typeof messages] || messages["Assurance Auto"];
   };
 
-  const handleSend = async () => {
+  const sendAdminNotification = async (clientEmail: string, clientName: string) => {
+    console.log('Début de l\'envoi de la notification admin pour:', clientEmail, clientName);
+    try {
+      // Récupérer la configuration SMTP
+      console.log('Récupération de la configuration SMTP...');
+      const { data: smtpConfig, error: smtpError } = await supabase
+        .from('smtp_configs')
+        .select('*')
+        .eq('enabled', true)
+        .eq('is_default', true)
+        .single();
+
+      if (smtpError || !smtpConfig) {
+        const errorMsg = smtpError ? smtpError.message : 'Aucune configuration SMTP par défaut trouvée';
+        console.error('Erreur de configuration SMTP:', errorMsg);
+        return false;
+      }
+      
+      console.log('Configuration SMTP récupérée:', {
+        host: smtpConfig.host,
+        port: smtpConfig.port,
+        from: smtpConfig.sender_email
+      });
+
+      // Créer le contenu HTML de l'email d'administration
+      const emailHtml = `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; padding: 0; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden;">
+          <!-- En-tête -->
+          <div style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); padding: 30px 20px; color: white; text-align: center;">
+            <h1 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 600;">Nouvelle Demande de Devis</h1>
+            <p style="margin: 0; opacity: 0.9; font-size: 16px;">Une nouvelle demande nécessite votre attention</p>
+          </div>
+          
+          <!-- Contenu principal -->
+          <div style="padding: 30px;">
+            <p style="margin: 0 0 20px 0; color: #333; line-height: 1.6;">
+              Bonjour,<br><br>
+              Une nouvelle demande de devis a été soumise par <strong>${clientName}</strong> (${clientEmail}) pour une <strong>${insuranceType || 'assurance'}</strong>.
+            </p>
+            
+            <!-- Détails de la demande -->
+            <div style="background: #f8fafc; border-left: 4px solid #2563eb; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0;">
+              <h2 style="margin: 0 0 15px 0; color: #1e3a8a; font-size: 18px;">📋 Détails de la Demande</h2>
+              
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; width: 40%; color: #64748b;">Client</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; font-weight: 500;">${clientName}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Email</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">${clientEmail}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Type d'assurance</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">${insuranceType || 'Non spécifié'}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b;">Date de la demande</td>
+                  <td style="padding: 8px 0;">${new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                </tr>
+              </table>
+              
+              <div style="margin-top: 20px; text-align: center;">
+                <a href="${window.location.origin}/admin/demandes" style="display: inline-block; background: #2563eb; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; font-weight: 500;">
+                  Voir la demande dans l'interface d'administration
+                </a>
+              </div>
+            </div>
+            
+            <p style="margin: 0; color: #334155; line-height: 1.6;">
+              Cordialement,<br>
+              <strong style="color: #1e3a8a;">L'équipe AssureAI</strong>
+            </p>
+          </div>
+          
+          <!-- Pied de page -->
+          <div style="background: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0; color: #94a3b8; font-size: 12px;">
+              © ${new Date().getFullYear()} AssureAI - Tous droits réservés
+            </p>
+          </div>
+        </div>
+      `;
+
+      // Adresse email de l'administrateur
+      const adminEmails = [
+        'admin@assuranceia.com',
+        'sahabyoussef@gmail.com',  // Email de test
+        'demo.admin@gmail.com'     // Email de test
+      ];
+      
+      console.log('Envoi de la notification aux administrateurs:', adminEmails);
+      
+      // Envoyer à tous les administrateurs
+      const sendPromises = adminEmails.map(async (adminEmail) => {
+
+      // Préparer les données pour l'edge function
+      const emailData = {
+        to: adminEmail,
+        subject: `Nouvelle demande de devis - ${clientName}`,
+        html: emailHtml,
+        smtpConfig: {
+          host: smtpConfig.host,
+          port: parseInt(smtpConfig.port, 10),
+          secure: smtpConfig.security === 'ssl' || smtpConfig.security === 'tls',
+          auth: {
+            user: smtpConfig.username,
+            pass: smtpConfig.password
+          },
+          from: smtpConfig.sender_email,
+          replyTo: smtpConfig.sender_email
+        },
+        sender: {
+          name: smtpConfig.sender_name || 'AssureAI Notifications',
+          email: smtpConfig.sender_email || smtpConfig.username
+        }
+      };
+
+        console.log('Appel de la fonction send-email pour:', adminEmail);
+        
+        try {
+          const { data: emailResult, error: emailError } = await supabase.functions.invoke('send-email', {
+            body: emailData
+          });
+
+          if (emailError) {
+            console.error(`Erreur lors de l'envoi à ${adminEmail}:`, emailError);
+            return { success: false, email: adminEmail, error: emailError };
+          }
+
+          console.log(`Notification envoyée avec succès à ${adminEmail}`);
+          return { success: true, email: adminEmail };
+        } catch (error) {
+          console.error(`Exception lors de l'envoi à ${adminEmail}:`, error);
+          return { success: false, email: adminEmail, error };
+        }
+      });
+
+      // Attendre que tous les envois soient terminés
+      const results = await Promise.all(sendPromises);
+      
+      // Vérifier les résultats
+      const failedSends = results.filter(r => !r.success);
+      
+      if (failedSends.length > 0) {
+        console.error('Échec de l\'envoi à certains administrateurs:', failedSends);
+        if (failedSends.length === results.length) {
+          // Tous les envois ont échoué
+          throw new Error('Échec de l\'envoi à tous les administrateurs');
+        }
+      }
+      
+      console.log('Notifications admin traitées avec succès');
+      return true;
+    } catch (error) {
+      console.error('Erreur dans sendAdminNotification:', error);
+      return false;
+    }
+  };
+
+  const sendConfirmationEmail = async (clientEmail: string, clientName: string) => {
+    try {
+      // Récupérer la configuration SMTP
+      const { data: smtpConfig, error: smtpError } = await supabase
+        .from('smtp_configs')
+        .select('*')
+        .eq('enabled', true)
+        .eq('is_default', true)
+        .single();
+
+      if (smtpError || !smtpConfig) {
+        throw new Error('Aucune configuration SMTP active trouvée');
+      }
+
+      // Générer un numéro de demande unique s'il n'existe pas
+      const demandeNumber = currentDemandeId || `DEM-${Date.now()}`;
+      
+      // Extraire le prénom du nom complet pour une salutation plus personnelle
+      const prenom = clientName.split(' ')[0] || 'Client';
+
+      // Créer le contenu HTML de l'email avec une meilleure organisation
+      const emailHtml = `
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; padding: 0; border: 1px solid #e0e0e0; border-radius: 10px; overflow: hidden;">
+          <!-- En-tête -->
+          <div style="background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%); padding: 30px 20px; color: white; text-align: center;">
+            <h1 style="margin: 0 0 10px 0; font-size: 24px; font-weight: 600;">Confirmation de votre demande de devis</h1>
+            <p style="margin: 0; opacity: 0.9; font-size: 16px;">Votre demande a bien été enregistrée</p>
+          </div>
+          
+          <!-- Contenu principal -->
+          <div style="padding: 30px;">
+            <p style="margin: 0 0 20px 0; color: #333; line-height: 1.6;">
+              Bonjour ${prenom},<br><br>
+              Nous vous remercions pour votre confiance et vous confirmons que votre demande de devis pour une <strong>${insuranceType || 'assurance'}</strong> a bien été enregistrée sous le numéro <strong>${demandeNumber}</strong>.
+            </p>
+            
+            <!-- Fiche récapitulative -->
+            <div style="background: #f8fafc; border-left: 4px solid #2563eb; padding: 20px; margin: 25px 0; border-radius: 0 8px 8px 0;">
+              <h2 style="margin: 0 0 15px 0; color: #1e3a8a; font-size: 18px;">📋 Fiche Récapitulative</h2>
+              
+              <table style="width: 100%; border-collapse: collapse;">
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; width: 40%; color: #64748b;">Numéro de demande</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; font-weight: 500;">${demandeNumber}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Date de la demande</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">${new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0; color: #64748b;">Type d'assurance</td>
+                  <td style="padding: 8px 0; border-bottom: 1px solid #e2e8f0;">${insuranceType || 'Non spécifié'}</td>
+                </tr>
+                <tr>
+                  <td style="padding: 8px 0; color: #64748b;">Statut</td>
+                  <td style="padding: 8px 0; color: #15803d; font-weight: 500;">En cours de traitement</td>
+                </tr>
+              </table>
+            </div>
+            
+            <!-- Prochaines étapes -->
+            <div style="margin: 30px 0 25px 0;">
+              <h3 style="margin: 0 0 12px 0; color: #1e293b; font-size: 18px;">Prochaines étapes</h3>
+              <ol style="margin: 0; padding-left: 20px; color: #334155; line-height: 1.8;">
+                <li>Notre équipe d'experts analyse votre demande</li>
+                <li>Un conseiller vous contactera sous 24h ouvrées</li>
+                <li>Réception de votre devis personnalisé</li>
+              </ol>
+            </div>
+            
+            <!-- Contact -->
+            <div style="background: #f1f5f9; padding: 18px; border-radius: 8px; margin: 30px 0 25px 0;">
+              <h3 style="margin: 0 0 12px 0; color: #1e293b; font-size: 16px;">📞 Besoin d'aide ?</h3>
+              <p style="margin: 0 0 10px 0; color: #334155; font-size: 15px;">
+                Notre service client est à votre disposition du lundi au vendredi de 9h à 18h.
+              </p>
+              <p style="margin: 0; color: #2563eb; font-weight: 500;">
+                📞 01 23 45 67 89<br>
+                ✉️ contact@assureai.fr
+              </p>
+            </div>
+            
+            <p style="margin: 0 0 20px 0; color: #334155; line-height: 1.6;">
+              Nous vous remercions pour votre confiance et restons à votre disposition pour toute information complémentaire.
+            </p>
+            
+            <p style="margin: 0; color: #334155; line-height: 1.6;">
+              Cordialement,<br>
+              <strong style="color: #1e3a8a;">L'équipe AssureAI</strong>
+            </p>
+          </div>
+          
+          <!-- Pied de page -->
+          <div style="background: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
+            <p style="margin: 0 0 10px 0; color: #64748b; font-size: 14px;">
+              Ceci est un email automatique, merci de ne pas y répondre.
+            </p>
+            <p style="margin: 0; color: #94a3b8; font-size: 12px;">
+              © ${new Date().getFullYear()} AssureAI - Tous droits réservés<br>
+              <a href="https://www.assureai.fr" style="color: #3b82f6; text-decoration: none;">www.assureai.fr</a> | 
+              <a href="#" style="color: #3b82f6; text-decoration: none; margin: 0 8px;">Mentions légales</a> | 
+              <a href="#" style="color: #3b82f6; text-decoration: none;">Politique de confidentialité</a>
+            </p>
+          </div>
+        </div>
+      `;
+
+      // Préparer les données pour l'edge function
+      const emailData = {
+        to: clientEmail,
+        subject: `Confirmation de votre demande de devis ${insuranceType || ''}`,
+        html: emailHtml,
+        smtpConfig: {
+          host: smtpConfig.host,
+          port: parseInt(smtpConfig.port, 10),
+          secure: smtpConfig.security === 'ssl' || smtpConfig.security === 'tls',
+          auth: {
+            user: smtpConfig.username,
+            pass: smtpConfig.password
+          },
+          from: smtpConfig.sender_email,
+          replyTo: smtpConfig.sender_email
+        },
+        sender: {
+          name: smtpConfig.sender_name || 'AssurConnect Support',
+          email: smtpConfig.sender_email || smtpConfig.username
+        }
+      };
+
+      console.log('Envoi de l\'email avec les données:', {
+        to: clientEmail,
+        subject: `Confirmation de votre demande de devis ${insuranceType || ''}`,
+        hasHtml: !!emailHtml
+      });
+
+      // Appeler l'edge function send-email
+      const { data: emailResult, error: emailError } = await supabase.functions.invoke('send-email', {
+        body: emailData
+      });
+
+      if (emailError) {
+        console.error('Erreur lors de l\'appel de l\'edge function:', emailError);
+        throw new Error('Échec de l\'envoi de l\'email de confirmation');
+      }
+
+      console.log('Email envoyé avec succès:', emailResult);
+      return true;
+    } catch (error) {
+      console.error('Erreur dans sendConfirmationEmail:', error);
+      throw error;
+    }
+  };
+
+  const handleSend = async (e?: React.FormEvent) => {
+    e?.preventDefault();
     if (!input.trim()) return;
 
     const userMessage: Message = { role: "user", content: input };
-    setMessages(prev => [...prev, userMessage]);
+    const updatedMessages = [...messages, userMessage];
+    setMessages(updatedMessages);
     setInput("");
     setIsLoading(true);
 
+    console.log('Message utilisateur reçu:', input);
+
+    // Vérifier si c'est une confirmation (maintenant utilisé uniquement pour la réponse de l'assistant)
+    const isConfirmation = input.toLowerCase().includes('oui') || 
+      input.toLowerCase().includes('confirmer') ||
+      input.toLowerCase().startsWith('confirmer') ||
+      input.toLowerCase().startsWith('je confirme');
+
+    // Si c'est une confirmation, on répond simplement à l'utilisateur
+    // L'email sera envoyé automatiquement après la sauvegarde
+    if (isConfirmation) {
+      setMessages(prev => [...prev, { 
+        role: "assistant", 
+        content: "✅ Parfait ! Je vais enregistrer votre demande et vous enverrai une confirmation par email." 
+      }]);
+      setIsLoading(false);
+      return;
+    }
+
     console.log('Sending message to chat function...', { 
       insuranceType, 
-      messageCount: messages.length + 1 
+      messageCount: messages.length + 1,
+      isConfirmation
     });
 
     try {
+      // Si c'est une confirmation, envoyer l'email avant de continuer
+      if (input.toLowerCase().includes('confirmer') || input.toLowerCase().includes('valider')) {
+        console.log('Détection d\'une confirmation, extraction des données client...');
+        const clientEmail = extractClientEmailFromMessages();
+        const clientName = extractClientNameFromMessages();
+        
+        if (clientEmail) {
+          console.log('Email client extrait:', clientEmail);
+          console.log('Nom client extrait:', clientName);
+          
+          try {
+            console.log('Tentative d\'envoi de l\'email de confirmation à:', clientEmail);
+            const emailSent = await sendConfirmationEmail(clientEmail, clientName);
+            
+            if (emailSent) {
+              console.log('Email de confirmation envoyé avec succès à:', clientEmail);
+              toast.success('Email de confirmation envoyé avec succès');
+              
+              // Mettre à jour le statut de la demande si nécessaire
+              if (currentDemandeId) {
+                console.log('Mise à jour du statut de la demande:', currentDemandeId);
+                await updateDemandeStatus(currentDemandeId, 'email_envoye');
+              }
+            } else {
+              console.warn('L\'envoi de l\'email a échoué sans erreur');
+              toast.warning('L\'envoi de l\'email a échoué');
+            }
+          } catch (error) {
+            console.error('Erreur lors de l\'envoi de l\'email de confirmation:', error);
+            toast.error(`Erreur lors de l'envoi de l'email: ${error.message}`);
+          }
+        } else {
+          console.log('Aucun email client trouvé dans les messages');
+          toast.warning('Aucune adresse email trouvée pour l\'envoi de la confirmation');
+        }
+      }
+
       const { data, error } = await supabase.functions.invoke('chat', {
         body: {
           messages: [
@@ -229,6 +678,11 @@ Bon voyage à l'horizon ! ✈️`
       
       // Déclencher la lecture vocale du message de l'agent
       setLastAgentMessage(data.message);
+      
+      // Mettre à jour le statut de la demande
+      if (currentDemandeId) {
+        await updateDemandeStatus(currentDemandeId, 'en_cours');
+      }
 
       // Check if this is a final message for data saving
       const isFinalMessage = data.message && (
@@ -287,9 +741,77 @@ Bon voyage à l'horizon ! ✈️`
     }, 100);
   };
 
+  // Fonction pour gérer la sauvegarde réussie et envoyer les emails
+  const handleSaveSuccess = async (clientData: any) => {
+    console.log('=== DÉBUT handleSaveSuccess ===');
+    console.log('Données client reçues:', JSON.stringify(clientData, null, 2));
+    
+    try {
+      // Extraire l'email et le nom du client des données sauvegardées
+      const clientEmail = clientData.email || extractClientEmailFromMessages();
+      const clientName = clientData.nom || clientData.prenom || extractClientNameFromMessages() || 'Client';
+      
+      console.log('Email client extrait:', clientEmail);
+      console.log('Nom client extrait:', clientName);
+      
+      if (clientEmail) {
+        console.log('=== ENVOI DE L\'EMAIL DE CONFIRMATION ===');
+        console.log('Destinataire:', clientEmail);
+        
+        // Envoyer d'abord l'email de confirmation au client
+        const emailSent = await sendConfirmationEmail(clientEmail, clientName);
+        
+        if (emailSent) {
+          console.log('=== EMAIL DE CONFIRMATION ENVOYÉ AVEC SUCCÈS ===');
+          
+          // Ensuite, envoyer la notification à l'administrateur
+          console.log('=== ENVOI DE LA NOTIFICATION ADMIN ===');
+          try {
+            const notificationSent = await sendAdminNotification(clientEmail, clientName);
+            if (notificationSent) {
+              console.log('=== NOTIFICATION ADMIN ENVOYÉE AVEC SUCCÈS ===');
+            } else {
+              console.warn('=== ÉCHEC DE L\'ENVOI DE LA NOTIFICATION ADMIN (retourné false) ===');
+            }
+          } catch (adminError) {
+            console.error('=== ERREUR LORS DE L\'ENVOI DE LA NOTIFICATION ADMIN ===', adminError);
+            // Ne pas bloquer le flux en cas d'échec de la notification admin
+          }
+          
+          // Mettre à jour l'interface utilisateur
+          setMessages(prev => [...prev, { 
+            role: "assistant", 
+            content: "✅ Votre demande a été enregistrée avec succès ! Un email de confirmation vous a été envoyé. Un conseiller vous contactera bientôt pour finaliser votre devis personnalisé." 
+          }]);
+          
+          // Mettre à jour le statut de la demande si nécessaire
+          if (currentDemandeId) {
+            await updateDemandeStatus(currentDemandeId, 'email_envoye');
+          }
+        } else {
+          throw new Error('Échec de l\'envoi de l\'email de confirmation');
+        }
+      } else {
+        console.warn('Aucun email trouvé pour l\'envoi de la confirmation');
+        throw new Error('Aucune adresse email trouvée');
+      }
+    } catch (error) {
+      console.error('Erreur lors de l\'envoi de l\'email de confirmation:', error);
+      // Ajouter un message d'erreur à l'utilisateur
+      setMessages(prev => [...prev, { 
+        role: "assistant", 
+        content: "✅ Votre demande a été enregistrée, mais nous n'avons pas pu vous envoyer d'email de confirmation. Notre équipe vous contactera prochainement." 
+      }]);
+    }
+  };
+
   return (
     <div className="flex flex-col h-[800px] w-full max-w-4xl mx-auto">
-      <AIDataExtractor messages={messages} insuranceType={insuranceType} />
+      <AIDataExtractor 
+        messages={messages} 
+        insuranceType={insuranceType} 
+        onSaveSuccess={handleSaveSuccess}
+      />
       
       {/* Avatar interactif */}
       <div className="p-4 border-b bg-gradient-to-r from-blue-50 to-indigo-50">
