@@ -99,23 +99,86 @@ const ArchivesManagement = () => {
   };
 
   const handlePermanentDelete = async (demandeId: string) => {
-    if (!confirm("Êtes-vous sûr de vouloir supprimer définitivement cette demande ? Cette action est irréversible.")) {
-      return;
-    }
-
+    console.log('=== DÉBUT DE LA SUPPRESSION ===');
+    console.log('ID de la demande à supprimer:', demandeId);
+    
     try {
-      const { error } = await supabase
+      // 1. Vérifier la connexion à Supabase
+      console.log('1. Vérification de la connexion Supabase...');
+      const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+      console.log('Session:', sessionData?.session);
+      if (sessionError) console.error('Erreur de session:', sessionError);
+
+      // 2. Vérifier la demande
+      console.log('2. Vérification de la demande...');
+      const { data: existingDemande, error: fetchError } = await supabase
+        .from('demandes_assurance')
+        .select('*')
+        .eq('id', demandeId)
+        .single();
+      
+      console.log('Détails de la demande:', existingDemande);
+      
+      if (fetchError) {
+        console.error('Erreur lors de la récupération:', fetchError);
+        throw new Error(`Impossible de récupérer la demande: ${fetchError.message}`);
+      }
+      
+      if (!existingDemande) {
+        throw new Error('La demande est introuvable ou a déjà été supprimée');
+      }
+
+      // 3. Tenter la suppression
+      console.log('3. Tentative de suppression...');
+      const { data: deleteData, error: deleteError } = await supabase
         .from('demandes_assurance')
         .delete()
-        .eq('id', demandeId);
+        .eq('id', demandeId)
+        .select();
       
-      if (error) throw error;
+      console.log('Réponse de suppression:', { deleteData, deleteError });
       
-      toast.success("Demande supprimée définitivement");
-      refetch();
+      if (deleteError) {
+        console.error('Erreur détaillée:', {
+          message: deleteError.message,
+          code: deleteError.code,
+          details: deleteError.details,
+          hint: deleteError.hint
+        });
+        throw deleteError;
+      }
+      
+      console.log('3. Suppression réussie, rafraîchissement...');
+      toast.success("✅ La demande a été supprimée avec succès");
+      
+      // Rafraîchir la liste après un court délai
+      setTimeout(() => {
+        refetch().catch(err => {
+          console.error('Erreur lors du rafraîchissement:', err);
+          window.location.reload();
+        });
+      }, 500);
+      
     } catch (error) {
-      console.error('Error deleting demande:', error);
-      toast.error("Erreur lors de la suppression");
+      console.error('=== ERREUR LORS DE LA SUPPRESSION ===', {
+        name: error.name,
+        message: error.message,
+        ...(error.code && { code: error.code })
+      });
+      
+      let errorMessage = "Erreur lors de la suppression de la demande";
+      
+      if (error?.message) {
+        if (error.message.includes('foreign key constraint')) {
+          errorMessage = "Impossible de supprimer cette demande car elle est liée à d'autres éléments";
+        } else if (error.message.includes('permission denied')) {
+          errorMessage = "Accès refusé. Vous n'avez pas les droits nécessaires.";
+        } else if (error.message.includes('JWT')) {
+          errorMessage = "Session expirée. Veuillez vous reconnecter.";
+        }
+      }
+      
+      toast.error(`❌ ${errorMessage}`);
     }
   };
 

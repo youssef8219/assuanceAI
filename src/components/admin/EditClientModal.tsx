@@ -52,31 +52,74 @@ const EditClientModal = ({ isOpen, onClose, demande, onClientUpdated }: EditClie
   }, [demande, isOpen, form]);
 
   const onSubmit = async (data: any) => {
+    console.log('=== DÉBUT DE LA MISE À JOUR ===');
+    console.log('ID de la demande:', demande?.id);
+    console.log('Données du formulaire:', data);
+    
     setIsSaving(true);
     try {
-      const { error } = await supabase
+      // Vérifier la session utilisateur
+      const { data: session, error: sessionError } = await supabase.auth.getSession();
+      console.log('Session utilisateur:', session);
+      if (sessionError) throw sessionError;
+      
+      // Préparer uniquement les champs qui existent dans la table
+      const updateData: Record<string, any> = {
+        nom: data.nom?.trim() || '',
+        prenom: data.prenom?.trim() || '',
+        email: data.email?.trim() || '',
+        telephone: data.telephone?.trim() || ''
+      };
+      
+      // Ajouter les champs optionnels s'ils existent dans le formulaire
+      if (data.date_naissance) updateData.date_naissance = data.date_naissance;
+      if (data.adresse_complete) updateData.adresse_complete = data.adresse_complete.trim();
+      if (data.code_postal) updateData.code_postal = data.code_postal.trim();
+      
+      console.log('Données à mettre à jour:', updateData);
+      
+      // Effectuer la mise à jour
+      const { data: updatedData, error } = await supabase
         .from('demandes_assurance')
-        .update({
-          nom: data.nom,
-          prenom: data.prenom,
-          email: data.email,
-          telephone: data.telephone,
-          date_naissance: data.date_naissance || null,
-          adresse_complete: data.adresse_complete,
-          code_postal: data.code_postal,
-          profession: data.profession,
-          situation_familiale: data.situation_familiale,
-        })
-        .eq('id', demande.id);
+        .update(updateData)
+        .eq('id', demande.id)
+        .select();
+      
+      console.log('Réponse de la mise à jour:', { updatedData, error });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Erreur détaillée:', {
+          message: error.message,
+          code: error.code,
+          details: error.details,
+          hint: error.hint
+        });
+        throw error;
+      }
 
-      toast.success("Informations client mises à jour avec succès");
+      console.log('Mise à jour réussie, rafraîchissement...');
+      toast.success("✅ Informations client mises à jour avec succès");
       onClientUpdated();
       onClose();
     } catch (error) {
-      console.error('Erreur lors de la mise à jour:', error);
-      toast.error("Erreur lors de la mise à jour des informations");
+      console.error('=== ERREUR LORS DE LA MISE À JOUR ===', {
+        name: error.name,
+        message: error.message,
+        ...(error.code && { code: error.code })
+      });
+      
+      let errorMessage = "Erreur lors de la mise à jour des informations";
+      if (error?.message) {
+        if (error.message.includes('permission denied')) {
+          errorMessage = "Erreur de permissions. Vérifiez que vous êtes connecté en tant qu'administrateur.";
+        } else if (error.message.includes('JWT')) {
+          errorMessage = "Session expirée. Veuillez vous reconnecter.";
+        } else if (error.message.includes('duplicate key')) {
+          errorMessage = "Cette adresse email est déjà utilisée par un autre client.";
+        }
+      }
+      
+      toast.error(`❌ ${errorMessage}`);
     } finally {
       setIsSaving(false);
     }
