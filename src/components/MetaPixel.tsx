@@ -1,0 +1,89 @@
+import { useEffect } from 'react';
+import { Helmet } from 'react-helmet-async';
+
+const META_PIXEL_ID = '726238137002168';
+
+// Déclaration du type pour fbq
+declare global {
+  interface Window {
+    fbq: {
+      (command: 'init', id: string): void;
+      (command: 'track', event: string, params?: Record<string, any>): void;
+      loaded: boolean;
+      version: string;
+      queue: any[];
+      push: (...args: any[]) => void;
+      callMethod?: (...args: any[]) => void;
+    };
+    _fbq?: any;
+  }
+}
+
+export const MetaPixel = () => {
+  useEffect(() => {
+    // Vérifier si le script existe déjà
+    if (window.fbq) {
+      window.fbq('track', 'PageView');
+      return;
+    }
+
+    // Initialiser la queue fbq
+    window.fbq = function() {
+      // @ts-ignore
+      window.fbq.callMethod ? window.fbq.callMethod.apply(window.fbq, arguments) : window.fbq.queue.push(arguments);
+    };
+    
+    // Initialiser les propriétés de fbq
+    if (!window._fbq) window._fbq = window.fbq;
+    window.fbq.push = window.fbq;
+    window.fbq.loaded = true;
+    window.fbq.version = '2.0';
+    window.fbq.queue = [];
+
+    // Créer et ajouter le script
+    const script = document.createElement('script');
+    script.id = 'facebook-pixel';
+    script.async = true;
+    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+    
+    script.onload = () => {
+      // S'assurer que fbq est bien défini après le chargement
+      if (window.fbq) {
+        window.fbq('init', META_PIXEL_ID);
+        window.fbq('track', 'PageView');
+      }
+    };
+    
+    script.onerror = () => {
+      console.error('Erreur lors du chargement du script Facebook Pixel');
+    };
+    
+    document.head.appendChild(script);
+
+    // Nettoyage
+    return () => {
+      const script = document.getElementById('facebook-pixel');
+      if (script) {
+        document.head.removeChild(script);
+      }
+      if (window.fbq) {
+        delete window.fbq;
+      }
+    };
+  }, []);
+
+  return (
+    <Helmet>
+      <meta name="facebook-domain-verification" content="your-verification-hash" />
+      <noscript>
+        <img
+          height="1"
+          width="1"
+          style={{ display: 'none' }}
+          src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
+          alt="Facebook Pixel"
+        />
+      </noscript>
+    </Helmet>
+  );
+};
