@@ -76,13 +76,15 @@ export const MetaPixel = () => {
     <Helmet>
       <meta name="facebook-domain-verification" content="your-verification-hash" />
       <noscript>
-        <img
-          height="1"
-          width="1"
-          style={{ display: 'none' }}
-          src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
-          alt="Facebook Pixel"
-        />
+        {`
+          <img
+            height="1"
+            width="1"
+            style="display:none"
+            src="https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1"
+            alt="Facebook Pixel"
+          />
+        `}
       </noscript>
     </Helmet>
   );
