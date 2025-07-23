@@ -3,12 +3,21 @@ import { Helmet } from 'react-helmet-async';
 
 const META_PIXEL_ID = '726238137002168';
 
+export const trackEvent = (eventName: string, eventData: Record<string, any> = {}) => {
+  if (typeof window !== 'undefined' && window.fbq) {
+    window.fbq('track', eventName, eventData);
+  } else {
+    console.warn('Facebook Pixel not initialized');
+  }
+};
+
 // Déclaration du type pour fbq
 declare global {
   interface Window {
     fbq: {
       (command: 'init', id: string): void;
       (command: 'track', event: string, params?: Record<string, any>): void;
+      (command: 'trackCustom', event: string, params?: Record<string, any>): void;
       loaded: boolean;
       version: string;
       queue: any[];

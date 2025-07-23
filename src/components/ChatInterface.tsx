@@ -9,6 +9,7 @@ import NativeVoiceChatIntegration from "./NativeVoiceChatIntegration";
 import AIDataExtractor from "./AIDataExtractor";
 import InteractiveAvatar from "./InteractiveAvatar";
 import { supabase } from "@/integrations/supabase/client";
+import { useAITracking } from "@/hooks/useTracking";
 
 interface Message {
   role: "user" | "assistant";
@@ -25,8 +26,10 @@ const ChatInterface = ({ insuranceType }: ChatInterfaceProps) => {
   const [isLoading, setIsLoading] = useState(false);
   const [lastAgentMessage, setLastAgentMessage] = useState<string>("");
   const [currentDemandeId, setCurrentDemandeId] = useState<string | null>(null);
+  const [conversationStartTime, setConversationStartTime] = useState<number>(Date.now());
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const { trackNewAIDemand, trackAIAgentInteraction, trackConversationComplete } = useAITracking();
 
   // Fonction pour mettre à jour le statut d'une demande
   const updateDemandeStatus = async (demandeId: string, status: string) => {
@@ -251,6 +254,12 @@ Bon voyage à l'horizon ! ✈️`
       };
       setMessages([initialMessage]);
       setLastAgentMessage(initialMessage.content);
+      
+      // Suivi du démarrage d'une nouvelle conversation
+      trackAIAgentInteraction('conversation_started', {
+        insurance_type: insuranceType,
+        timestamp: new Date().toISOString()
+      });
     }
   }, [insuranceType]);
 
@@ -627,6 +636,13 @@ Bon voyage à l'horizon ! ✈️`
           console.log('Nom client extrait:', clientName);
           
           try {
+            // Suivi de la soumission de la demande
+            trackNewAIDemand(insuranceType, {
+              email: clientEmail,
+              name: clientName,
+              demand_id: currentDemandeId || 'new_demand_'+Date.now()
+            });
+            
             console.log('Tentative d\'envoi de l\'email de confirmation à:', clientEmail);
             const emailSent = await sendConfirmationEmail(clientEmail, clientName);
             
@@ -638,6 +654,12 @@ Bon voyage à l'horizon ! ✈️`
               if (currentDemandeId) {
                 console.log('Mise à jour du statut de la demande:', currentDemandeId);
                 await updateDemandeStatus(currentDemandeId, 'email_envoye');
+                
+                // Suivi de l'envoi de l'email de confirmation
+                trackAIAgentInteraction('email_confirmation_sent', {
+                  demand_id: currentDemandeId,
+                  insurance_type: insuranceType
+                });
               }
             } else {
               console.warn('L\'envoi de l\'email a échoué sans erreur');
@@ -684,14 +706,41 @@ Bon voyage à l'horizon ! ✈️`
         await updateDemandeStatus(currentDemandeId, 'en_cours');
       }
 
-      // Check if this is a final message for data saving
+      // Vérifier si c'est un message final pour le suivi
       const isFinalMessage = data.message && (
         data.message.includes('📞 Nous vous contacterons au') || 
         data.message.includes('Merci de votre confiance')
       );
       
       if (isFinalMessage) {
-        console.log('Final message detected, data should be extracted and saved');
+        console.log('Final message detected, tracking conversation completion');
+        const clientEmail = extractClientEmailFromMessages();
+        const clientName = extractClientNameFromMessages();
+        
+        // Suivi de la fin de la conversation
+        trackConversationComplete({
+          duration: Date.now() - conversationStartTime,
+          messagesCount: messages.length + 1, // +1 pour le message actuel
+          demandType: insuranceType
+        });
+        
+        // Suivi supplémentaire avec plus de détails
+        trackAIAgentInteraction('conversation_completed', {
+          duration: Date.now() - conversationStartTime,
+          messagesCount: messages.length + 1,
+          demandType: insuranceType,
+          email: clientEmail || '',
+          name: clientName || 'Anonymous',
+          demand_id: currentDemandeId || 'unknown'
+        });
+        
+        // Suivi de l'événement de conversion
+        trackAIAgentInteraction('conversion_complete', {
+          demand_id: currentDemandeId || 'unknown',
+          insurance_type: insuranceType,
+          email: clientEmail || '',
+          name: clientName || 'Anonymous'
+        });
       }
 
     } catch (error) {
