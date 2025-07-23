@@ -1,19 +1,19 @@
 import { useState } from 'react';
-import { useRouter } from 'next/router';
+import { useNavigate } from 'react-router-dom';
 import { useSupabaseClient } from '@supabase/auth-helpers-react';
 import { LayoutDashboard, Users, Settings, LogOut, Menu, X } from 'lucide-react';
 import AdminLayout from '@/components/admin/AdminLayout';
 import AdminUsersManager from '@/components/admin/AdminUsersManager';
 
 const AdminDashboard = () => {
-  const router = useRouter();
+  const navigate = useNavigate();
   const supabase = useSupabaseClient();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleSignOut = async () => {
     await supabase.auth.signOut();
-    router.push('/admin/login');
+    navigate('/admin/login');
   };
 
   const navigation = [
