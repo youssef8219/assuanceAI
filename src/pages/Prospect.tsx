@@ -317,16 +317,7 @@ const Prospect = () => {
             ) : (
               <div className="max-w-4xl mx-auto px-2 sm:px-4">
                 {/* Bouton retour visible sur desktop aussi */}
-                <div className="mb-3 sm:mb-4 lg:mb-6 hidden lg:block">
-                  <Button
-                    variant="ghost"
-                    onClick={handleBack}
-                    className="flex items-center gap-2 text-sm lg:text-base hover:bg-gray-100"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    Retour à l'accueil
-                  </Button>
-                </div>
+                {/* Bouton de retour supprimé */}
 
                 {/* Hero Section Dynamique - Mobile optimisé */}
                 <div className="text-center mb-6 sm:mb-8 lg:mb-16">

@@ -265,17 +265,6 @@ const Index = () => {
               </div>
             ) : (
               <div className="max-w-4xl mx-auto px-2 sm:px-4">
-                {/* Bouton retour visible sur desktop aussi */}
-                <div className="mb-3 sm:mb-4 lg:mb-6">
-                  <Button
-                    variant="ghost"
-                    onClick={handleBack}
-                    className="flex items-center gap-2 text-sm lg:text-base hover:bg-gray-100"
-                  >
-                    <ArrowLeft className="w-4 h-4" />
-                    Retour à l'accueil
-                  </Button>
-                </div>
                 
                 <Card className="shadow-xl">
                   <CardContent className="p-0">
