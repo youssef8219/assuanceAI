@@ -163,16 +163,13 @@ const MobileHomePage = () => {
 
       {/* Features Section */}
       <motion.div 
-        className="px-3 py-6"
-        initial={{ opacity: 0, y: 20 }}
+        className="px-4 py-8"
+        initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-30px" }}
-        transition={{ duration: 0.4 }}
+        viewport={{ once: true, margin: "-50px" }}
+        transition={{ duration: 0.5 }}
       >
-        <h2 className="text-xl font-bold text-center mb-5 text-gray-800 px-2">
-          Nos avantages
-        </h2>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 gap-4 mb-8">
           {features.map((feature, index) => (
             <motion.div
               key={index}
@@ -195,51 +192,62 @@ const MobileHomePage = () => {
         </div>
       </motion.div>
 
-      {/* Services Section */}
+      {/* AI Agents Section */}
       <motion.div
-        className="px-3 py-6"
-        initial={{ opacity: 0, y: 20 }}
+        className="px-4 py-8"
+        initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-30px" }}
-        transition={{ duration: 0.4 }}
+        viewport={{ once: true, margin: "-50px" }}
+        transition={{ duration: 0.5 }}
       >
-        <h2 className="text-xl font-bold text-center mb-5 text-gray-800 px-2">
-          Nos services d'assurance
-        </h2>
-        
-        <div className="grid grid-cols-2 gap-3">
-          {services.map((service, index) => (
-            <motion.div
-              key={index}
-              className="bg-white rounded-lg shadow-sm border border-gray-100 overflow-hidden"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ 
-                opacity: 1, 
-                y: 0,
-                transition: { delay: index * 0.1 }
-              }}
-              viewport={{ once: true, margin: "-20px" }}
-            >
-              <div className="p-4">
-                <div className="text-2xl mb-2 text-center">
-                  {service.icon}
+        <div className="bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50 rounded-xl p-5 shadow-lg mb-6 border border-blue-100">
+          <div className="text-center mb-5">
+            <h2 className="text-xl font-bold text-gray-900 mb-2">
+              🤖 Agents IA Spécialisés
+            </h2>
+            <p className="text-gray-600 text-sm leading-relaxed">
+              Choisissez votre expert et lancez votre conversation
+            </p>
+            <div className="w-12 h-0.5 bg-gradient-to-r from-blue-500 to-purple-500 mx-auto mt-3 rounded-full"></div>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-3">
+            {aiAgents.map((agent, index) => (
+              <motion.button
+                key={index}
+                onClick={() => window.location.href = `/prospect?type=${agent.type}`}
+                className="group relative bg-white rounded-xl p-4 shadow-md hover:shadow-xl transition-all duration-300 hover:scale-105 border border-gray-100 hover:border-gray-200 active:scale-95"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ 
+                  opacity: 1, 
+                  y: 0,
+                  transition: { delay: index * 0.1 }
+                }}
+                viewport={{ once: true, margin: "-20px" }}
+              >
+                <div className={`absolute inset-0 bg-gradient-to-r ${agent.gradient} opacity-0 group-hover:opacity-5 rounded-xl transition-opacity duration-300`}></div>
+                <div className="relative z-10">
+                  <div className="text-3xl mb-2 group-hover:scale-110 transition-transform duration-300">
+                    {agent.icon}
+                  </div>
+                  <div className="text-sm font-semibold text-gray-800 mb-1 group-hover:text-gray-900">
+                    {agent.name}
+                  </div>
+                  <div className="text-xs text-gray-500 group-hover:text-gray-600">
+                    {agent.description}
+                  </div>
                 </div>
-                <h3 className="text-sm font-semibold text-center text-gray-800 mb-1">
-                  {service.title}
-                </h3>
-                <p className="text-xs text-gray-600 text-center">
-                  {service.description}
-                </p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
-        
-        <div className="text-center mt-4">
-          <p className="text-xs text-gray-500">
-            <span className="animate-pulse">💬</span>
-            Chat instantané • Devis en temps réel
-          </p>
+                <div className="absolute inset-0 rounded-xl border-2 border-transparent group-hover:border-blue-200 group-hover:animate-pulse"></div>
+              </motion.button>
+            ))}
+          </div>
+          
+          <div className="text-center mt-4 pt-3 border-t border-gray-100">
+            <p className="text-xs text-gray-500 flex items-center justify-center">
+              <span className="animate-pulse mr-1">💬</span>
+              Chat instantané • Devis en temps réel
+            </p>
+          </div>
         </div>
       </motion.div>
 
@@ -285,6 +293,42 @@ const MobileHomePage = () => {
                 💡 Appuyez sur le micro dans le chat pour commencer
               </p>
             </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Services Section */}
+      <motion.div
+        className="px-4 py-8"
+        initial={{ opacity: 0, y: 30 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, margin: "-50px" }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="bg-white rounded-lg p-4 shadow-lg mb-8">
+          <h2 className="text-xl font-bold text-center text-gray-900 mb-6">
+            Nos Services d'Assurance
+          </h2>
+          <div className="grid grid-cols-1 gap-4">
+            {services.map((service, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ 
+                  opacity: 1, 
+                  y: 0,
+                  transition: { delay: index * 0.1 }
+                }}
+                viewport={{ once: true, margin: "-20px" }}
+              >
+                <MobileServiceCard
+                  title={service.title}
+                  description={service.description}
+                  color={service.color}
+                  icon={service.icon}
+                />
+              </motion.div>
+            ))}
           </div>
         </div>
       </motion.div>
