@@ -59,27 +59,11 @@ const MobileCTA = () => {
               ))}
             </div>
             
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
-                className="px-6 py-3 bg-white text-blue-700 font-semibold rounded-lg shadow-lg hover:bg-blue-50 transition-all flex-1 max-w-xs mx-auto"
-              >
-                Essayer gratuitement
-              </motion.button>
-              
-              <motion.button
-                whileHover={{ scale: 1.03 }}
-                whileTap={{ scale: 0.98 }}
-                className="px-6 py-3 border-2 border-white text-white font-semibold rounded-lg hover:bg-white/10 transition-all flex-1 max-w-xs mx-auto"
-              >
-                Voir une démo
-              </motion.button>
+            <div className="mt-4 text-center">
+              <p className="text-sm text-blue-100/80">
+                Commencez dès maintenant, c'est simple et rapide
+              </p>
             </div>
-            
-            <p className="text-xs text-blue-100/80 mt-4">
-              Aucune carte de crédit requise • Essai de 14 jours
-            </p>
           </div>
         </motion.div>
       </div>

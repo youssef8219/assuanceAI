@@ -54,20 +54,7 @@ const MobileFeatureCard = ({ icon: Icon, title, description, color }: MobileFeat
         </div>
         
         <div className="px-6 pb-6">
-          <button 
-            className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center justify-center w-full group"
-            aria-label={`En savoir plus sur ${title}`}
-          >
-            En savoir plus
-            <svg 
-              className="w-4 h-4 ml-1 transition-transform group-hover:translate-x-1" 
-              fill="none" 
-              viewBox="0 0 24 24" 
-              stroke="currentColor"
-            >
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-            </svg>
-          </button>
+          {/* Contenu supprimé */}
         </div>
       </div>
     </motion.div>

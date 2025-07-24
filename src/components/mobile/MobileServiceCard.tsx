@@ -48,22 +48,7 @@ const MobileServiceCard = ({ title, description, color, icon = '✨' }: MobileSe
             </div>
           </div>
           
-          <div className="mt-4 pt-4 border-t border-gray-100">
-            <button 
-              className="text-sm font-medium text-blue-600 hover:text-blue-700 flex items-center group"
-              aria-label={`En savoir plus sur ${title}`}
-            >
-              Découvrir
-              <svg 
-                className="w-4 h-4 ml-1 transition-transform group-hover:translate-x-1" 
-                fill="none" 
-                viewBox="0 0 24 24" 
-                stroke="currentColor"
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-              </svg>
-            </button>
-          </div>
+          {/* Bouton découverte supprimé */}
         </div>
       </div>
     </motion.div>
