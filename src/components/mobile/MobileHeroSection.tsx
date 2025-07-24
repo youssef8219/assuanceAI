@@ -23,13 +23,6 @@ const MobileHeroSection = ({ title, description }: MobileHeroSectionProps) => {
           </div>
           <span className="text-xl font-bold text-white">AssureIA</span>
         </Link>
-        
-        <a 
-          href="#contact" 
-          className="px-4 py-2 text-sm font-medium text-white bg-white/10 backdrop-blur-sm rounded-full border border-white/20 hover:bg-white/20 transition-all"
-        >
-          Contact
-        </a>
       </div>
 
       {/* Contenu principal */}
